@@ -182,6 +182,28 @@
     noise(sfxGain, t, 0.04, 0.22, 'lowpass', 650, 250);
   }
 
+  function sfxParry() {
+    if (!canPlaySfx()) return;
+    var t = ctx.currentTime;
+    noise(sfxGain, t, 0.032, 0.34, 'highpass', 3000, 1800);
+    tone(sfxGain, 'triangle', 980, 420, t, 0.055, 0.38);
+    tone(sfxGain, 'square', 1760, 1720, t + 0.008, 0.16, 0.18, 4200);
+    tone(sfxGain, 'triangle', 2637, 2580, t + 0.01, 0.22, 0.24);
+    tone(sfxGain, 'sine', 3520, 3440, t + 0.012, 0.25, 0.15);
+  }
+
+  function duckBgm(durSec) {
+    if (!ctx || !bgmGain || muted) return;
+    var dur = durSec || 0.35;
+    var now = ctx.currentTime;
+    var duckVol = Math.max(0.0005, BGM_VOL * 0.18);
+    bgmGain.gain.cancelScheduledValues(now);
+    bgmGain.gain.setValueAtTime(bgmGain.gain.value, now);
+    bgmGain.gain.linearRampToValueAtTime(duckVol, now + 0.025);
+    bgmGain.gain.setValueAtTime(duckVol, now + Math.max(0.03, dur * 0.45));
+    bgmGain.gain.linearRampToValueAtTime(BGM_VOL, now + dur);
+  }
+
   function sfxBreak() {
     if (!canPlaySfx()) return;
     var t = ctx.currentTime;
@@ -878,6 +900,8 @@
     sfxHurt: sfxHurt,
     sfxClash: sfxClash,
     sfxGuard: sfxGuard,
+    sfxParry: sfxParry,
+    duckBgm: duckBgm,
     sfxBreak: sfxBreak,
     sfxDragonKick: sfxDragonKick,
     sfxDoorSwitch: sfxDoorSwitch,
