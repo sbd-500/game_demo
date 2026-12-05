@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SBD 아케이드</title>
+<style>
+*{box-sizing:border-box;user-select:none}
+body{margin:0;background:#0b1120;color:#f8fafc;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+nav{width:100%;background:#111827;border-bottom:1px solid #1e293b;padding:12px;display:flex;justify-content:center;gap:8px}
+.nb{background:0;color:#94a3b8;border:0;padding:8px 16px;border-radius:8px;font-weight:bold;cursor:pointer;font-size:14px}
+.nb.on{background:#1e293b;color:#38bdf8}
+.sec{width:100%;max-width:840px;padding:28px 16px;display:flex;flex-direction:column;align-items:center}
+.hide{display:none!important}
+.box{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:28px;width:100%;text-align:center}
+.btn{background:#fbbf24;color:#0f172a;border:0;padding:10px 20px;border-radius:8px;font-weight:bold;cursor:pointer;font-size:14px}
+.btn:hover{filter:brightness(1.08)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;width:100%}
+.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-3px);border-color:#fbbf24}
+.card.soon{opacity:.52;border-style:dashed;pointer-events:none}
+.card h3{margin:0 0 8px;font-size:18px}
+.card p{margin:0;color:#94a3b8;font-size:14px;line-height:1.5}
+.tag{display:inline-block;font-size:11px;font-weight:bold;padding:3px 8px;border-radius:99px;background:#0f172a;color:#38bdf8;margin-bottom:10px}
+.card.soon .tag{color:#64748b}
+</style>
+</head>
+<body>
+
+<nav>
+  <button id="bH" class="nb on" onclick="go('H')">🏠 홈</button>
+  <button id="bL" class="nb" onclick="go('L')">🕹️ 게임 목록</button>
+  <button id="bI" class="nb" onclick="go('I')">ℹ️ 안내</button>
+</nav>
+
+<!-- 홈 탭 -->
+<section id="sH" class="sec">
+  <div class="box">
+    <h1 style="color:#38bdf8;margin:0 0 12px">환영합니다! SBD 아케이드입니다 👋</h1>
+    <p style="color:#cbd5e1;margin:0 0 24px;line-height:1.6">직접 기획하고 제작한 오리지널 웹 미니게임들을 즐길 수 있는 공간입니다.<br>아래 게임 목록에서 원하는 오락기를 선택해 보세요!</p>
+    <button class="btn" onclick="go('L')">🕹️ 게임 목록 보기</button>
+  </div>
+</section>
+
+<!-- 게임 목록 탭 (새 게임 추가 시 여기에 카드 한 덩어리만 갈아끼우면 끝!) -->
+<section id="sL" class="sec hide">
+  <div class="grid">
+    <div class="card">
+      <div>
+        <span class="tag">ACTION · ARCADE</span>
+        <h3 style="color:#fbbf24">🥋 The Way of the Fist</h3>
+        <p>전설의 무술가와 함께 주먹의 길을 떠나보세요.</p>
+      </div>
+      <button class="btn" onclick="location.href='dragon.html'">게임 실행 ▶</button>
+    </div>
+
+    <div class="card soon">
+      <div>
+        <span class="tag">🔒 COMING SOON</span>
+        <h3 style="color:#cbd5e1">신작 오락기 준비 중</h3>
+        <p>새로운 장르의 미니게임이 곧 입고될 예정입니다.</p>
+      </div>
+      <button class="btn" style="background:#334155;color:#94a3b8" disabled>출시 예정</button>
+    </div>
+
+    <div class="card soon">
+      <div>
+        <span class="tag">🔒 COMING SOON</span>
+        <h3 style="color:#cbd5e1">신작 오락기 준비 중</h3>
+        <p>다음 도전 과제가 이곳에 추가될 예정입니다.</p>
+      </div>
+      <button class="btn" style="background:#334155;color:#94a3b8" disabled>출시 예정</button>
+    </div>
+  </div>
+</section>
+
+<!-- 사이트 전용 안내 탭 (특정 게임 조작법은 각 게임 방으로 독립!) -->
+<section id="sI" class="sec hide">
+  <div class="box" style="text-align:left">
+    <h3 style="color:#38bdf8;margin:0 0 12px">ℹ️ SBD 아케이드 안내</h3>
+    <p style="color:#cbd5e1;font-size:14px;line-height:1.7;margin:0 0 14px">
+      SBD 아케이드는 별도 설치 없이 브라우저에서 바로 즐길 수 있는 개인 제작 아케이드 게임 공간입니다.<br>
+      PC 키보드와 모바일 터치 환경을 모두 지원하며, 앞으로 다양한 장르의 신작 미니게임이 순차적으로 업데이트됩니다.
+    </p>
+    <p style="color:#94a3b8;font-size:13px;margin:0 0 20px">
+      • 각 게임의 상세 조작법과 규칙은 게임 실행 화면 상단의 <b>[📖 조작 안내]</b> 버튼에서 확인하실 수 있습니다.
+    </p>
+    <button class="btn" onclick="go('L')">🕹️ 게임 목록으로</button>
+  </div>
+</section>
+
+<script>
+const sH=document.getElementById('sH'),sL=document.getElementById('sL'),sI=document.getElementById('sI');
+const bH=document.getElementById('bH'),bL=document.getElementById('bL'),bI=document.getElementById('bI');
+
+// TV 채널 돌리듯 로비 탭 전환
+function go(v){
+  [sH,sL,sI].forEach(e=>e.classList.add('hide'));
+  [bH,bL,bI].forEach(e=>e.classList.remove('on'));
+  if(v==='H'){sH.classList.remove('hide');bH.classList.add('on')}
+  if(v==='L'){sL.classList.remove('hide');bL.classList.add('on')}
+  if(v==='I'){sI.classList.remove('hide');bI.classList.add('on')}
+}
+
+// 게임 방에서 '← 로비로' 눌러 돌아왔을 때 센스 있게 바로 게임 목록 탭 오픈!
+if(location.hash==='#list')go('L');
+</script>
+</body>
+</html>
