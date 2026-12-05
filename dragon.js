@@ -153,8 +153,19 @@ function useContinue(){
   ens.forEach(e=>{e.x=Math.max(20,Math.min(750,e.x+(e.x>p.x?95:-95)));e.at=0;});
   if(bs&&!bs.dying){bs.x=Math.max(40,Math.min(720,bs.x+(bs.x>p.x?110:-110)));bs.at=0;}
   o2.classList.add('hide');st='P';flashTm=14;shk=8;
-  Sound.sfxContinue();Sound.playBgm((bs&&!bs.dying)?'boss':'stage');
+  Sound.sfxContinue();Sound.playBgm((bs&&!bs.dying)?getBossBgm(fls[fi].act):getStageBgm(fls[fi].act));
   addFx(p.x+18,p.y-15,'CONTINUE!','#38bdf8',1);hud();
+}
+
+function getStageBgm(act){
+  if(act===5)return 'epilogue_dream';
+  if(act===6)return 'epilogue_legend';
+  return 'stage'+Math.max(1,Math.min(4,act));
+}
+function getBossBgm(act){
+  if(act===5)return 'epilogue_dream';
+  if(act===6)return 'epilogue_legend';
+  return 'boss';
 }
 
 function setF(keepHp=false){
@@ -164,13 +175,15 @@ function setF(keepHp=false){
   const nextHp=keepHp?Math.max(10,Math.min(100,p.hp)):100;
   Object.assign(p,{x:80,y:305,vy:0,vx:0,hp:nextHp,iv:0,parryTm:0,parryCd:0,counterTm:0,at:null,tm:0,ultTm:0,g:1,flyDir:0,speech:'',speechTm:0});
   fl.innerText=fls[fi].n;devJump.value=String(fi);
-  if(spawnLeft>0)Sound.playBgm('stage');else Sound.stopBgm();
+  if(act>=5)Sound.playBgm(getBossBgm(act));
+  else if(spawnLeft>0)Sound.playBgm(getStageBgm(act));
+  else Sound.stopBgm();
   hud();
 }
 
 function enterEpilogue(type){
   st=type;ens=[];bs=null;door=0;branchMode=0;epTimer=0;epFade=0;epEndingNext=null;healItem=null;fxList=[];hitStop=0;parrySlowTm=0;parrySlowTick=0;parryRing=null;
-  Sound.playBgm(type==='EP_DREAM'?'epilogue_dream':'epilogue_legend');
+  Sound.playBgm(type==='EP_DREAM'?'ending_dream':'ending_legend');
   o2.classList.add('hide');oEnd.classList.add('hide');
   Object.assign(p,{x:140,y:305,vy:0,vx:0,hp:100,iv:0,parryTm:0,parryCd:0,counterTm:0,at:null,tm:0,ultTm:0,g:1,f:1,mv:0,speech:'',speechTm:0});
   if(type==='EP_DREAM'){
@@ -849,7 +862,7 @@ function loop(){
           const stg=fls[fi],bw=stg.type==='kareem'?52:(stg.type==='bolo'||stg.type==='antonio'?48:44),bh=stg.type==='kareem'?108:92;
           const bHp=Math.round((135+effFi*16)*df.hpMul);
           bs={x:670,y:380-bh,w:bw,h:bh,hp:bHp,m:bHp,f:-1,at:0,atMax:df.bossWindup+6,cd:0,vx:0,stun:0,hitCd:0,gd:0,comboCnt:0,type:stg.type,speech:stg.intro,speechTm:150,dying:0};
-          Sound.playBgm('boss');
+          Sound.playBgm(getBossBgm(curAct));
           hud();
         }
       }
