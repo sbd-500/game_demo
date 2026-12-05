@@ -14,6 +14,7 @@
       <button class="cb" onclick="location.href='index.html#list'">← 로비</button>
       <button class="cb" style="border-color:#38bdf8;color:#38bdf8" onclick="toggleHelp(true)">📖 조작</button>
       <button class="cb" style="border-color:#4ade80;color:#4ade80" onclick="toggleFullscreen()">⛶ 전체화면</button>
+      <button class="cb mute-btn" onclick="toggleMute()">🔊 소리</button>
     </div>
     <div style="display:flex;align-items:center;gap:5px">
       <span style="font-size:11px;color:#94a3b8">점프:</span>
@@ -38,6 +39,7 @@
     <!-- 전체화면 전용 상단 미니 컨트롤 -->
     <div class="fs-top">
       <button class="fs-btn" onclick="toggleHelp(true)">📖 조작</button>
+      <button class="fs-btn mute-btn" onclick="toggleMute()">🔊 소리</button>
       <button class="fs-btn" style="border-color:#fbbf24;color:#fbbf24" onclick="toggleFullscreen()">✕ 나가기</button>
     </div>
 
@@ -104,6 +106,7 @@
   </div>
 </section>
 
+<script src="sound.js"></script>
 <script src="dragon.js"></script>
 </body>
 </html>
