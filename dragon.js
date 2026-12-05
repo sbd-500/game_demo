@@ -101,7 +101,7 @@ document.querySelectorAll('[data-dpad]').forEach(pad=>{
   pad.addEventListener('pointercancel',end);
 });
 
-// 멀티터치 원형 아케이드 버튼 (Z/X/C/U) 바인딩
+// 멀티터치 원형 아케이드 버튼 (Z/X/C/Q) 바인딩
 document.querySelectorAll('[data-act]').forEach(btn=>{
   const act=btn.dataset.act;
   btn.addEventListener('pointerdown',e=>{
@@ -168,7 +168,7 @@ function setF(keepHp=false){
 
 function enterEpilogue(type){
   st=type;ens=[];bs=null;door=0;branchMode=0;epTimer=0;epFade=0;epEndingNext=null;healItem=null;fxList=[];hitStop=0;
-  Sound.playBgm('epilogue');
+  Sound.playBgm(type==='EP_DREAM'?'epilogue_dream':'epilogue_legend');
   o2.classList.add('hide');oEnd.classList.add('hide');
   Object.assign(p,{x:140,y:305,vy:0,vx:0,hp:100,iv:0,gd:0,at:null,tm:0,ultTm:0,g:1,f:1,mv:0,speech:'',speechTm:0});
   if(type==='EP_DREAM'){
@@ -217,7 +217,7 @@ onkeydown=e=>{
   k[e.code]=1;if(e.key==='c'||e.key==='C'||e.key==='ㅊ')k.KeyC=1;
   if(e.code==='KeyZ'||e.key==='ㅋ')handleAtk('p');
   if(e.code==='KeyX'||e.key==='ㅌ')handleAtk('k');
-  if(e.code==='KeyU'||e.key==='ㅕ')ult();
+  if(e.code==='KeyQ'||e.key==='q'||e.key==='Q'||e.key==='ㅂ'||e.key==='ㅃ')ult();
   if(e.code==='ArrowUp')handleUp();
   if(e.code==='ArrowDown')handleDown(1);
 };
@@ -680,7 +680,7 @@ function drawDreamEpilogue(){
   if(p.x>510&&p.x<680)drawPrompt(603,255,'[ ↑ ] 리플레이 (REPLAY)','#f59e0b');
   if(epEndingNext==='END_DREAM'){
     epFade=Math.min(1,epFade+0.02);c.fillStyle=`rgba(255,255,255,${epFade})`;c.fillRect(0,0,800,450);
-    if(epFade>=1){st='END_DREAM';Sound.stopBgm();oEnd.classList.remove('hide');}
+    if(epFade>=1){st='END_DREAM';Sound.playBgm('ending_dream');oEnd.classList.remove('hide');}
   }
 }
 
@@ -706,7 +706,7 @@ function drawLegendEpilogue(){
     }else if(epTimer<220){drawBubble(515,305,'오래 기다렸습니다, 아버지.','#1e293b','#f8fafc');}
   }else{
     epFade=Math.min(1,epFade+0.015);c.fillStyle=`rgba(2,6,23,${epFade})`;c.fillRect(0,0,800,450);
-    if(epFade>=1){st='END_LEGEND';Sound.stopBgm();oEnd.classList.remove('hide');}
+    if(epFade>=1){st='END_LEGEND';Sound.playBgm('ending_legend');oEnd.classList.remove('hide');}
   }
 }
 
@@ -841,7 +841,7 @@ function loop(){
       }
 
       if(p.hp<=0){
-        st='O';Sound.stopBgm();document.getElementById('fs').innerText=sc;
+        st='O';Sound.playBgm('gameover');document.getElementById('fs').innerText=sc;
         if(coins>0){btnCont.classList.remove('hide');btnCont.innerText=`🪙 이어하기 (남은 코인: ${coins} · 점수 0 리셋)`;}
         else btnCont.classList.add('hide');
         o2.classList.remove('hide');
@@ -885,7 +885,7 @@ function loop(){
     c.fillStyle='#1e293b';c.fillRect(20,34,200,10);c.fillStyle=p.ki>=100?'#fbbf24':'#38bdf8';c.fillRect(20,34,200*(p.ki/100),10);
     c.strokeStyle='#64748b';c.strokeRect(20,34,200,10);
     c.fillStyle=p.ki>=100?'#fde047':'#bae6fd';c.font='bold 10px sans-serif';c.textAlign='left';
-    c.fillText(p.ki>=100?'🐉 드래곤킥 MAX! [U]':'KI '+Math.floor(p.ki)+'%',22,55);
+    c.fillText(p.ki>=100?'🐉 드래곤킥 MAX! [Q]':'KI '+Math.floor(p.ki)+'%',22,55);
 
     if(actBanner>0){
       actBanner--;c.fillStyle='rgba(15,23,42,0.78)';c.fillRect(160,150,480,56);
