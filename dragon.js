@@ -118,6 +118,28 @@ document.querySelectorAll('[data-act]').forEach(btn=>{
   btn.addEventListener('pointerleave',off);
 });
 
+(function initMobileTouchShield(){
+  const isUi=el=>!!(el?.closest?.('button:not([data-act]),select,.help-box'));
+  const getCtrl=el=>el?.closest?.('[data-dpad],[data-act]')||null;
+  const isControlCombo=ts=>{
+    if(ts.length!==2)return false;
+    const a=getCtrl(ts[0].target),b=getCtrl(ts[1].target);
+    return !!(a&&b&&a!==b);
+  };
+  ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+  const guardMulti=e=>{if(e.touches.length>1&&!isControlCombo(e.touches)&&!isUi(e.target))e.preventDefault();};
+  document.addEventListener('touchstart',guardMulti,{passive:false});
+  document.addEventListener('touchmove',guardMulti,{passive:false});
+  let lastTap=0;
+  document.addEventListener('touchend',e=>{
+    const now=Date.now();
+    if(!isUi(e.target)&&now-lastTap<=300&&e.target?.closest?.('#gc,.pad-row,.fs-pad,[data-dpad],[data-act]'))e.preventDefault();
+    lastTap=now;
+  },{passive:false});
+  document.addEventListener('dblclick',e=>{if(!isUi(e.target))e.preventDefault();},{passive:false});
+  document.addEventListener('contextmenu',e=>e.preventDefault());
+})();
+
 // === [3. 스테이지 진행 · 컨티뉴 · HUD 관리] ===
 function syncMuteUI(){
   const m=Sound.isMuted();
