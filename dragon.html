@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>The Way of the Fist - SBD 아케이드</title>
-<link rel="stylesheet" href="dragon.css">
+<link rel="stylesheet" href="dragon.css?v=2">
 </head>
 <body>
 
@@ -13,6 +13,7 @@
     <div style="display:flex;gap:5px;flex-wrap:wrap">
       <button class="cb" onclick="location.href='index.html#list'">← 로비</button>
       <button class="cb" style="border-color:#38bdf8;color:#38bdf8" onclick="toggleHelp(true)">📖 조작</button>
+      <button class="cb" style="border-color:#fbbf24;color:#fbbf24" onclick="toggleCtrl(true)">⚙️ 조작 설정</button>
       <button class="cb" style="border-color:#4ade80;color:#4ade80" onclick="toggleFullscreen()">⛶ 전체화면</button>
       <button class="cb mute-btn" onclick="toggleMute()">🔊 소리</button>
     </div>
@@ -39,6 +40,7 @@
     <!-- 전체화면 전용 상단 미니 컨트롤 -->
     <div class="fs-top">
       <button class="fs-btn" onclick="toggleHelp(true)">📖 조작</button>
+      <button class="fs-btn" style="border-color:#fbbf24;color:#fbbf24" onclick="toggleCtrl(true)">⚙️ 조작 설정</button>
       <button class="fs-btn mute-btn" onclick="toggleMute()">🔊 소리</button>
       <button class="fs-btn" style="border-color:#fbbf24;color:#fbbf24" onclick="toggleFullscreen()">✕ 나가기</button>
     </div>
@@ -51,6 +53,13 @@
         <div class="dp dp-l" data-dir="L">◀</div>
         <div class="dp dp-r" data-dir="R">▶</div>
         <div class="dp-c"></div>
+      </div>
+      <div class="stick" data-stick="1">
+        <div class="st-glow st-u" data-sdir="U">▲</div>
+        <div class="st-glow st-d" data-sdir="D">▼</div>
+        <div class="st-glow st-l" data-sdir="L">◀</div>
+        <div class="st-glow st-r" data-sdir="R">▶</div>
+        <div class="st-knob"></div>
       </div>
       <div class="abtn-wrap">
         <button class="ab ab-u ult-btn" data-act="ult">🐉(Q)<br>드래곤킥</button>
@@ -73,6 +82,23 @@
         <p style="margin:0">• <b style="color:#38bdf8">컨티뉴:</b> 코인 사용 시 현재 스테이지 풀피 부활 (점수는 0으로 초기화)</p>
       </div>
       <button class="btn" onclick="toggleHelp(false)">닫고 계속하기</button>
+    </div>
+
+    <!-- 모바일 조작 설정 팝업 -->
+    <div id="oCtrl" class="ov hide">
+      <div class="help-box ctrl-box">
+        <h3 style="color:#fbbf24;margin:0 0 10px">⚙️ 조작 설정</h3>
+        <div class="cfg-row"><span class="cfg-lbl">이동 방식</span><div class="cfg-chips"><button class="chip" data-cfg-key="moveMode" data-cfg-val="dpad">➕ 십자키</button><button class="chip" data-cfg-key="moveMode" data-cfg-val="stick">🕹️ 원형 스틱</button></div></div>
+        <div class="cfg-row"><span class="cfg-lbl">공격 버튼 크기</span><div class="cfg-chips"><button class="chip" data-cfg-key="btnScale" data-cfg-val="sm">작게 (85%)</button><button class="chip" data-cfg-key="btnScale" data-cfg-val="md">보통 (100%)</button><button class="chip" data-cfg-key="btnScale" data-cfg-val="lg">크게 (115%)</button></div></div>
+        <div class="cfg-row"><span class="cfg-lbl">스틱 민감도</span><div class="cfg-chips"><button class="chip" data-cfg-key="stickSens" data-cfg-val="low">둔감</button><button class="chip" data-cfg-key="stickSens" data-cfg-val="normal">보통</button><button class="chip" data-cfg-key="stickSens" data-cfg-val="high">민감</button></div></div>
+        <div class="cfg-row"><span class="cfg-lbl">패드 투명도</span><div class="cfg-chips"><button class="chip" data-cfg-key="padOpacity" data-cfg-val="high">선명 (100%)</button><button class="chip" data-cfg-key="padOpacity" data-cfg-val="normal">보통 (75%)</button><button class="chip" data-cfg-key="padOpacity" data-cfg-val="low">은은하게 (45%)</button></div></div>
+        <div class="cfg-row"><span class="cfg-lbl">좌우 반전 (왼손잡이)</span><div class="cfg-chips"><button class="chip" data-cfg-key="leftHand" data-cfg-val="false">OFF</button><button class="chip" data-cfg-key="leftHand" data-cfg-val="true">ON</button></div></div>
+        <div class="cfg-row"><span class="cfg-lbl">터치 진동</span><div class="cfg-chips"><button class="chip" data-cfg-key="vibrate" data-cfg-val="false">OFF</button><button class="chip" data-cfg-key="vibrate" data-cfg-val="true">ON</button></div></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+        <button class="cb" style="padding:9px 14px;border-color:#94a3b8;color:#e2e8f0" onclick="resetCtrlCfg()">↺ 기본값 초기화</button>
+        <button class="btn" onclick="toggleCtrl(false)">닫고 계속하기</button>
+      </div>
     </div>
 
     <div id="o2" class="ov hide">
@@ -98,6 +124,13 @@
       <div class="dp dp-r" data-dir="R">▶</div>
       <div class="dp-c"></div>
     </div>
+    <div class="stick" data-stick="1">
+      <div class="st-glow st-u" data-sdir="U">▲</div>
+      <div class="st-glow st-d" data-sdir="D">▼</div>
+      <div class="st-glow st-l" data-sdir="L">◀</div>
+      <div class="st-glow st-r" data-sdir="R">▶</div>
+      <div class="st-knob"></div>
+    </div>
     <div class="abtn-wrap">
       <button class="ab ab-u ult-btn" data-act="ult">🐉(Q)<br>드래곤킥</button>
       <button class="ab ab-c" data-act="guard">⚡패링<br>(C)</button>
@@ -108,6 +141,6 @@
 </section>
 
 <script src="sound.js"></script>
-<script src="dragon.js"></script>
+<script src="dragon.js?v=2"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // === [1. 상수 및 스테이지 데이터] ===
 const cv=document.getElementById('cv'),c=cv.getContext('2d');
-const o2=document.getElementById('o2'),oEnd=document.getElementById('oEnd'),oHelp=document.getElementById('oHelp');
+const o2=document.getElementById('o2'),oEnd=document.getElementById('oEnd'),oHelp=document.getElementById('oHelp'),oCtrl=document.getElementById('oCtrl');
 const btnCont=document.getElementById('btnCont'),fl=document.getElementById('fl'),devJump=document.getElementById('devJump');
 const dfHud=document.getElementById('dfHud'),cnEl=document.getElementById('cn');
 const ultBtns=document.querySelectorAll('.ult-btn');
@@ -47,6 +47,56 @@ const p={x:80,y:305,w:36,h:75,vy:0,vx:0,hp:100,ki:0,g:1,at:null,tm:0,f:1,iv:0,mv
 document.getElementById('hi').innerText=hi;
 
 // === [2. 전체화면 및 모바일 게임패드] ===
+const CTRL_KEY='sbd_dragon_ctrl_cfg';
+const DEFAULT_CTRL={moveMode:'dpad',btnScale:'md',stickSens:'normal',padOpacity:'normal',leftHand:false,vibrate:false};
+const STICK_SENS={low:{dead:0.24,vCot:1.88,vMin:0.48},normal:{dead:0.18,vCot:1.43,vMin:0.34},high:{dead:0.12,vCot:1.07,vMin:0.20}};
+const loadCtrlCfg=()=>{try{return Object.assign({},DEFAULT_CTRL,JSON.parse(localStorage.getItem(CTRL_KEY)||'{}'));}catch(e){return Object.assign({},DEFAULT_CTRL);}};
+let ctrlCfg=loadCtrlCfg();
+function saveCtrlCfg(){try{localStorage.setItem(CTRL_KEY,JSON.stringify(ctrlCfg));}catch(e){}}
+function vibrateMs(ms){if(!ctrlCfg.vibrate)return;try{navigator.vibrate?.(ms);}catch(e){}}
+function setGameDir(prev,next){
+  if(prev===next)return next;
+  if(prev==='L')k.ArrowLeft=0;
+  if(prev==='R')k.ArrowRight=0;
+  if(prev==='D')handleDown(0);
+  if(!next||paused)return next;
+  if(next==='L'){if(st==='TITLE')changeDiff(-1);else k.ArrowLeft=1;}
+  if(next==='R'){if(st==='TITLE')changeDiff(1);else k.ArrowRight=1;}
+  if(next==='U')handleUp();
+  if(next==='D')handleDown(1);
+  return next;
+}
+function resetStickVisuals(){
+  document.querySelectorAll('[data-stick]').forEach(s=>{
+    s.classList.remove('dragging');
+    const kn=s.querySelector('.st-knob');if(kn)kn.style.transform='';
+    s.querySelectorAll('.st-glow').forEach(g=>g.classList.remove('on'));
+  });
+}
+function applyCtrlCfg(){
+  document.body.classList.toggle('ctrl-stick',ctrlCfg.moveMode==='stick');
+  document.body.classList.toggle('ctrl-left',!!ctrlCfg.leftHand);
+  const scMap={sm:0.85,md:1,lg:1.15},opMap={high:1,normal:0.75,low:0.45};
+  document.documentElement.style.setProperty('--ab-scale',String(scMap[ctrlCfg.btnScale]||1));
+  document.documentElement.style.setProperty('--pad-op',String(opMap[ctrlCfg.padOpacity]??0.75));
+  oCtrl?.querySelectorAll('[data-cfg-key]').forEach(btn=>{
+    btn.classList.toggle('on',String(ctrlCfg[btn.dataset.cfgKey])===btn.dataset.cfgVal);
+  });
+}
+function setCtrlOpt(key,rawVal){
+  const val=(rawVal==='true')?true:(rawVal==='false'?false:rawVal);
+  if(key==='moveMode'&&ctrlCfg.moveMode!==val){k.ArrowLeft=0;k.ArrowRight=0;handleDown(0);resetStickVisuals();}
+  ctrlCfg[key]=val;saveCtrlCfg();applyCtrlCfg();
+  if(key==='vibrate'&&val)vibrateMs(12);
+}
+function resetCtrlCfg(){
+  ctrlCfg=Object.assign({},DEFAULT_CTRL);
+  k.ArrowLeft=0;k.ArrowRight=0;handleDown(0);resetStickVisuals();
+  saveCtrlCfg();applyCtrlCfg();
+}
+oCtrl?.querySelectorAll('[data-cfg-key]').forEach(btn=>{
+  btn.addEventListener('click',()=>setCtrlOpt(btn.dataset.cfgKey,btn.dataset.cfgVal));
+});
 // 전체화면 토글 (정식 Fullscreen API + 아이폰용 CSS 폴백 이중 지원!)
 function toggleFullscreen(){
   isFs=!isFs;
@@ -71,16 +121,7 @@ document.querySelectorAll('[data-dpad]').forEach(pad=>{
   const setVis=d=>pad.querySelectorAll('.dp').forEach(el=>el.classList.toggle('on',el.dataset.dir===d));
   const applyDir=d=>{
     if(d===curDir)return;
-    // 이전 방향 해제
-    if(curDir==='L')k.ArrowLeft=0;
-    if(curDir==='R')k.ArrowRight=0;
-    if(curDir==='D')handleDown(0);
-    curDir=d;setVis(d);
-    if(!d||paused)return;
-    if(d==='L'){if(st==='TITLE')changeDiff(-1);else k.ArrowLeft=1;}
-    if(d==='R'){if(st==='TITLE')changeDiff(1);else k.ArrowRight=1;}
-    if(d==='U')handleUp();
-    if(d==='D')handleDown(1);
+    curDir=setGameDir(curDir,d);setVis(curDir);
   };
   const pickDir=(cx,cy)=>{
     const r=pad.getBoundingClientRect();
@@ -102,11 +143,62 @@ document.querySelectorAll('[data-dpad]').forEach(pad=>{
   pad.addEventListener('pointercancel',end);
 });
 
+// 멀티터치 원형 스틱(가상 조이스틱) 엔진 (touchId 추적 + 민감도별 비대칭 각도)
+document.querySelectorAll('[data-stick]').forEach(stick=>{
+  const knob=stick.querySelector('.st-knob');
+  let touchId=null,ptrId=null,curDir=null;
+  const setVis=d=>stick.querySelectorAll('.st-glow').forEach(el=>el.classList.toggle('on',el.dataset.sdir===d));
+  const pickStickDir=(dx,dy,R)=>{
+    const s=STICK_SENS[ctrlCfg.stickSens]||STICK_SENS.normal,ratio=Math.hypot(dx,dy)/R;
+    if(ratio<s.dead)return null;
+    if(ratio>=s.vMin&&Math.abs(dy)>Math.abs(dx)*s.vCot)return dy<0?'U':'D';
+    if(Math.abs(dx)<2&&ratio<s.vMin)return null;
+    return dx<0?'L':'R';
+  };
+  const updateStick=(cx,cy)=>{
+    const r=stick.getBoundingClientRect(),R=r.width/2,maxR=R*0.52;
+    const dx=cx-(r.left+R),dy=cy-(r.top+R),dist=Math.hypot(dx,dy),cl=dist>maxR?maxR/dist:1;
+    if(knob)knob.style.transform=`translate3d(${(dx*cl).toFixed(1)}px,${(dy*cl).toFixed(1)}px,0)`;
+    const d=pickStickDir(dx,dy,R);
+    if(d!==curDir){curDir=setGameDir(curDir,d);setVis(curDir);}
+  };
+  const endStick=()=>{
+    touchId=null;ptrId=null;stick.classList.remove('dragging');
+    if(knob)knob.style.transform='';
+    curDir=setGameDir(curDir,null);setVis(null);
+  };
+  stick.addEventListener('touchstart',e=>{
+    if(touchId!==null)return;
+    const t=e.changedTouches[0];if(!t)return;
+    e.preventDefault();touchId=t.identifier;Sound.unlock();
+    stick.classList.add('dragging');updateStick(t.clientX,t.clientY);
+  },{passive:false});
+  stick.addEventListener('touchmove',e=>{
+    if(touchId===null)return;
+    for(const t of e.changedTouches){if(t.identifier===touchId){e.preventDefault();updateStick(t.clientX,t.clientY);break;}}
+  },{passive:false});
+  const onTouchEnd=e=>{
+    if(touchId===null)return;
+    for(const t of e.changedTouches){if(t.identifier===touchId){e.preventDefault();endStick();break;}}
+  };
+  stick.addEventListener('touchend',onTouchEnd,{passive:false});
+  stick.addEventListener('touchcancel',onTouchEnd,{passive:false});
+  stick.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch'||ptrId!==null)return;
+    e.preventDefault();ptrId=e.pointerId;stick.setPointerCapture(ptrId);
+    stick.classList.add('dragging');updateStick(e.clientX,e.clientY);
+  });
+  stick.addEventListener('pointermove',e=>{if(e.pointerId===ptrId){e.preventDefault();updateStick(e.clientX,e.clientY);}});
+  const onPtrEnd=e=>{if(e.pointerId===ptrId)endStick();};
+  stick.addEventListener('pointerup',onPtrEnd);
+  stick.addEventListener('pointercancel',onPtrEnd);
+});
+
 // 멀티터치 원형 아케이드 버튼 (Z/X/C/Q) 바인딩
 document.querySelectorAll('[data-act]').forEach(btn=>{
   const act=btn.dataset.act;
   btn.addEventListener('pointerdown',e=>{
-    e.preventDefault();btn.classList.add('on');
+    e.preventDefault();btn.classList.add('on');vibrateMs(12);
     if(act==='punch')handleAtk('p');
     else if(act==='kick')handleAtk('k');
     else if(act==='ult')ult();
@@ -119,8 +211,8 @@ document.querySelectorAll('[data-act]').forEach(btn=>{
 });
 
 (function initMobileTouchShield(){
-  const isUi=el=>!!(el?.closest?.('button:not([data-act]),select,.help-box'));
-  const getCtrl=el=>el?.closest?.('[data-dpad],[data-act]')||null;
+  const isUi=el=>!!(el?.closest?.('button:not([data-act]),select,.help-box,.ctrl-box'));
+  const getCtrl=el=>el?.closest?.('[data-dpad],[data-stick],[data-act]')||null;
   const isControlCombo=ts=>{
     if(ts.length!==2)return false;
     const a=getCtrl(ts[0].target),b=getCtrl(ts[1].target);
@@ -133,7 +225,7 @@ document.querySelectorAll('[data-act]').forEach(btn=>{
   let lastTap=0;
   document.addEventListener('touchend',e=>{
     const now=Date.now();
-    if(!isUi(e.target)&&now-lastTap<=300&&e.target?.closest?.('#gc,.pad-row,.fs-pad,[data-dpad],[data-act]'))e.preventDefault();
+    if(!isUi(e.target)&&now-lastTap<=300&&e.target?.closest?.('#gc,.pad-row,.fs-pad,[data-dpad],[data-stick],[data-act]'))e.preventDefault();
     lastTap=now;
   },{passive:false});
   document.addEventListener('dblclick',e=>{if(!isUi(e.target))e.preventDefault();},{passive:false});
@@ -147,7 +239,14 @@ function syncMuteUI(){
 }
 function toggleMute(){Sound.unlock();Sound.toggleMute();syncMuteUI();document.activeElement?.blur?.();}
 function toggleHelp(show){
+  if(show)oCtrl?.classList.add('hide');
   paused=show?1:0;oHelp.classList.toggle('hide',!show);
+  if(show){for(let w in k)k[w]=0;Sound.pauseBgm();}
+  else if(!document.hidden)Sound.resumeBgm();
+}
+function toggleCtrl(show){
+  if(show){oHelp.classList.add('hide');applyCtrlCfg();}
+  paused=show?1:0;oCtrl?.classList.toggle('hide',!show);
   if(show){for(let w in k)k[w]=0;Sound.pauseBgm();}
   else if(!document.hidden)Sound.resumeBgm();
 }
@@ -220,7 +319,7 @@ function enterEpilogue(type){
 }
 
 function jumpStage(val){
-  o2.classList.add('hide');oEnd.classList.add('hide');toggleHelp(false);
+  o2.classList.add('hide');oEnd.classList.add('hide');toggleCtrl(false);toggleHelp(false);
   if(val==='BRANCH'){
     fi=11;setF(false);st='P';spawnLeft=0;branchMode=1;p.x=382;p.f=1;Sound.stopBgm();
     healItem={x:445,y:344,w:32,h:32,act:4};
@@ -247,7 +346,7 @@ function hud(){
 
 // === [4. 입력 및 캐릭터 조작 액션] ===
 onkeydown=e=>{
-  if(e.code==='Escape'&&paused){toggleHelp(false);return;}
+  if(e.code==='Escape'&&paused){if(!oCtrl.classList.contains('hide'))toggleCtrl(false);else toggleHelp(false);return;}
   if(paused)return;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
   if(!k[e.code]&&st==='TITLE'){if(e.code==='ArrowLeft')changeDiff(-1);if(e.code==='ArrowRight')changeDiff(1);}
@@ -318,7 +417,7 @@ function onParrySuccess(attacker,isBoss){
   const hx=p.f>0?p.x+p.w+8:p.x-8,hy=p.y+26;
   parryRing={x:hx,y:hy,tm:22,maxTm:22,target:attacker};
   addFx(hx,p.y-6,'PARRY!','#fde047',1);
-  Sound.sfxParry();Sound.duckBgm(0.35);hud();
+  Sound.sfxParry();Sound.duckBgm(0.35);vibrateMs(28);hud();
 }
 
 function resolvePlayerHit(e,dmg,kb,stn,isBoss){
@@ -1041,5 +1140,6 @@ function loop(){
   c.restore();requestAnimationFrame(loop);
 }
 syncMuteUI();
+applyCtrlCfg();
 goTitle();
 loop();
