@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>The Way of the Fist - SBD 아케이드</title>
-<link rel="stylesheet" href="dragon.css?v=2">
+<link rel="stylesheet" href="dragon.css?v=3">
 </head>
 <body>
 
@@ -64,6 +64,7 @@
       <div class="abtn-wrap">
         <button class="ab ab-u ult-btn" data-act="ult">🐉(Q)<br>드래곤킥</button>
         <button class="ab ab-c" data-act="guard">⚡패링<br>(C)</button>
+        <button class="ab ab-d dash-btn" data-act="dash">💨스텝<br>(Shift)</button>
         <button class="ab ab-p" data-act="punch">주먹<br>(Z)</button>
         <button class="ab ab-k" data-act="kick">발차기<br>(X)</button>
       </div>
@@ -73,8 +74,9 @@
     <div id="oHelp" class="ov hide">
       <div class="help-box">
         <h3 style="color:#38bdf8;margin:0 0 10px">📖 The Way of the Fist 조작 안내</h3>
-        <p style="margin:0 0 8px"><b style="color:#f8fafc">기본 조작:</b> 이동 <b>← →</b> / 점프·입장 <b>↑</b> / 앉기·안식 <b>↓</b> / 주먹 <b>Z</b> / 발차기 <b>X</b> / 패링(흘려치기) <b>C</b> / 드래곤킥 <b>Q</b></p>
+        <p style="margin:0 0 8px"><b style="color:#f8fafc">기본 조작:</b> 이동 <b>← →</b> / 점프·입장 <b>↑</b> / 앉기·안식 <b>↓</b> / 주먹 <b>Z</b> / 발차기 <b>X</b> / 패링(흘려치기) <b>C</b> / 회피 스텝 <b>Shift</b> / 드래곤킥 <b>Q</b></p>
         <p style="margin:0 0 4px">• <b style="color:#fbbf24">타이틀:</b> ← → 로 난이도(입문·숙련·고수) 선택 후 Z 또는 X로 시작</p>
+        <p style="margin:0 0 4px">• <b style="color:#2dd4bf">STEP (회피 스텝 · Shift):</b> 짧은 무적·통과 보법으로 구석 탈출 및 패턴 회피 (쿨타임 0.6초)</p>
         <p style="margin:0 0 4px">• <b style="color:#38bdf8">PARRY (흘려치기 · C):</b> 적 공격 직전 C를 짧게 눌러 쳐내면 노데미지 + 슬로우 + <b>COUNTER (1.5배)</b> 반격 기회</p>
         <p style="margin:0 0 4px">• <b style="color:#fde047">CLASH (상쇄):</b> 정면 기본기(Z/X)가 적 공격과 겹치면 노데미지 + 적 경직 + KI 보너스</p>
         <p style="margin:0 0 4px">• <b style="color:#f97316">BREAK (파훼):</b> 적이 가드를 올리면 <b>하단(↓+Z/X)</b>이나 <b>날아차기(↑+Z/X)</b>로 파훼</p>
@@ -134,13 +136,14 @@
     <div class="abtn-wrap">
       <button class="ab ab-u ult-btn" data-act="ult">🐉(Q)<br>드래곤킥</button>
       <button class="ab ab-c" data-act="guard">⚡패링<br>(C)</button>
+      <button class="ab ab-d dash-btn" data-act="dash">💨스텝<br>(Shift)</button>
       <button class="ab ab-p" data-act="punch">주먹<br>(Z)</button>
       <button class="ab ab-k" data-act="kick">발차기<br>(X)</button>
     </div>
   </div>
 </section>
 
-<script src="sound.js"></script>
-<script src="dragon.js?v=2"></script>
+<script src="sound.js?v=3"></script>
+<script src="dragon.js?v=3"></script>
 </body>
 </html>

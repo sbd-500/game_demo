@@ -192,6 +192,13 @@
     tone(sfxGain, 'sine', 3520, 3440, t + 0.012, 0.25, 0.15);
   }
 
+  function sfxDash() {
+    if (!canPlaySfx()) return;
+    var t = ctx.currentTime;
+    noise(sfxGain, t, 0.11, 0.30, 'bandpass', 1600, 420);
+    tone(sfxGain, 'triangle', 320, 130, t, 0.08, 0.24);
+  }
+
   function duckBgm(durSec) {
     if (!ctx || !bgmGain || muted) return;
     var dur = durSec || 0.35;
@@ -1119,6 +1126,7 @@
     sfxClash: sfxClash,
     sfxGuard: sfxGuard,
     sfxParry: sfxParry,
+    sfxDash: sfxDash,
     duckBgm: duckBgm,
     sfxBreak: sfxBreak,
     sfxDragonKick: sfxDragonKick,
