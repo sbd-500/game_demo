@@ -993,6 +993,39 @@ function drawFist(cx,cy,r=3.8,skin='#fed7aa'){
   c.fillStyle=skin;c.strokeStyle='#020617';c.lineWidth=1.8;
   c.beginPath();c.arc(cx,cy,r,0,7);c.fill();c.stroke();
 }
+function drawHand(cx,cy,kind='fist',skin='#fed7aa',r=3.8,ang=0){
+  if(kind==='fist'){drawFist(cx,cy,r,skin);return;}
+  c.save();c.translate(cx,cy);c.rotate(ang);
+  c.fillStyle=skin;c.strokeStyle='#020617';c.lineWidth=1.7;c.lineJoin='round';
+  if(kind==='palmUp'){
+    c.beginPath();c.moveTo(-2.5,3);c.lineTo(-2.8,-5.5);c.quadraticCurveTo(0,-7.5,2.5,-5);
+    c.lineTo(2.8,2.5);c.closePath();c.fill();c.stroke();
+    c.beginPath();c.arc(-3.2,0.5,1.5,0,7);c.fill();c.stroke();
+  }else if(kind==='open'){
+    c.beginPath();c.moveTo(-3.2,2.2);c.quadraticCurveTo(0,-2.6,5.8,-1.2);
+    c.quadraticCurveTo(6.2,1.6,1.2,2.8);c.closePath();c.fill();c.stroke();
+  }else{
+    c.beginPath();c.ellipse(0,1.2,2.3,3.2,0,0,7);c.fill();c.stroke();
+  }
+  c.restore();
+}
+const STANCE_PRESETS={
+  jkd:{bfx:-12,ffx:12,bkx:-7,fkx:9,drop:5,lean:0.09,bFreq:0.22,bY:2.6,bX:1.8,fa:[11,6,25,-2,'open',-0.15],ba:[4,9,10,-2,'fist',0]},
+  karate:{bfx:-9,ffx:9,bkx:-5,fkx:7,drop:3.5,lean:0.02,bFreq:0.08,bY:0.8,bX:0,fa:[8,5,16,-8,'fist',0],ba:[-1,11,7,11,'fist',0]},
+  wingchun:{bfx:-5.5,ffx:6.5,bkx:-2.5,fkx:4.5,drop:1,lean:0,bFreq:0.09,bY:0.7,bX:0,fa:[11,2,24,-4,'palmUp',0],ba:[3,8,13,1,'palmUp',0]},
+  wushu_jetli:{bfx:-7.5,ffx:8.5,bkx:-4,fkx:6,drop:1.5,lean:-0.02,bFreq:0.11,bY:1.0,bX:0.4,fa:[10,-6,21,-15,'open',-0.45],ba:[-7,10,-14,17,'open',0.6]},
+  wushu_flow:{bfx:-9.5,ffx:9.5,bkx:-6,fkx:7.5,drop:4.5,lean:0.04,bFreq:0.16,bY:2.2,bX:1.5,fa:[10,5,19,-5,'open',-0.25],ba:[-6,7,5,-7,'open',0.25]},
+  power:{bfx:-8.5,ffx:8.5,bkx:-5,fkx:6,drop:2,lean:-0.05,bFreq:0.07,bY:1.0,bX:0,fa:[9,10,16,12,'fist',0],ba:[-8,9,-13,14,'fist',0]},
+  power_han:{bfx:-7,ffx:8,bkx:-4,fkx:5.5,drop:1,lean:-0.03,bFreq:0.08,bY:0.8,bX:0,fa:[11,4,23,1,'fist',0],ba:[-8,9,-14,13,'open',0.5]},
+  reach_kareem:{bfx:-9,ffx:10,bkx:-5,fkx:7,drop:0,lean:-0.03,bFreq:0.10,bY:1.1,bX:0.6,fa:[12,3,26,-3,'open',-0.1],ba:[-8,6,-16,11,'open',0.5]},
+  reach_guard:{bfx:-8,ffx:8.5,bkx:-4.5,fkx:6.5,drop:3.5,lean:0.05,bFreq:0.12,bY:1.2,bX:0.3,fa:[8,3,14,-9,'fist',0],ba:[3,6,9,-7,'fist',0]},
+  civilian:{bfx:-4,ffx:4,bkx:-4,fkx:4,drop:0,lean:0,bFreq:0.05,bY:0.6,bX:0,fa:[4,11,3,22,'relaxed',0],ba:[-4,11,-3,22,'relaxed',0]}
+};
+function getStanceMotion(sp,mv,active){
+  if(active)return {bx:0,byOff:0,lean:0};
+  const damp=mv?0.35:1,s=Math.sin(frm*sp.bFreq),c0=Math.cos(frm*sp.bFreq*0.5);
+  return {bx:c0*sp.bX*damp,byOff:sp.drop+s*sp.bY*damp,lean:sp.lean};
+}
 function drawNeck(cx,topY,h=6,w=6.2,skin='#fed7aa',shade='#f1b17e'){
   const hw=w*0.5;
   c.fillStyle=skin;c.strokeStyle='#020617';c.lineWidth=1.9;c.lineJoin='round';
@@ -1242,37 +1275,50 @@ function drawHero(x,y,w,h,f,at,cr,mv,parryTm,ultTm,alpha=1,counterTm=0,dashTm=0)
     drawFist(-17,-8,3.8);
     c.restore();return;
   }
-  const sw=mv?Math.sin(frm*.35)*10:0,by=cr?-44:-64;
-  drawJointedLimb(-3.5,by+25,-3.5-sw*0.45,cr?by+34:by+43,-5-sw,-3.5,8.8,6.6,4.4,'#eab308');
-  drawKungFuShoe(-9-sw,-5.5,12,5.2);
+  const sw=mv?Math.sin(frm*.35)*10:0,sp=STANCE_PRESETS.jkd;
+  const stIdle=!cr&&!at&&!parryTm,mot=getStanceMotion(sp,mv,!stIdle);
+  const by=cr?-44:-64,hipY=by+25+mot.byOff;
+  drawJointedLimb(mot.bx-3.5,hipY,(stIdle?sp.bkx:-3.5)-sw*0.45,cr?by+34:hipY+18,(stIdle?sp.bfx:-4.5)-sw,-3.5,8.8,6.6,4.4,'#eab308');
+  drawKungFuShoe((stIdle?sp.bfx-4:-9)-sw,-5.5,12,5.2);
   if(at==='k'){
     drawJointedLimb(3.5,by+24,20,by+15,40,by+8,8.8,6.8,4.6,'#eab308');
     drawKungFuShoe(37,by+2.5,12,6);
   }else{
-    drawJointedLimb(3.5,by+25,4+sw*0.45,cr?by+34:by+43,5+sw,-3.5,8.8,6.6,4.4,'#eab308');
-    drawKungFuShoe(1+sw,-5.5,12,5.2);
+    drawJointedLimb(mot.bx+3.5,hipY,(stIdle?sp.fkx:4)+sw*0.45,cr?by+34:hipY+18,(stIdle?sp.ffx:5)+sw,-3.5,8.8,6.6,4.4,'#eab308');
+    drawKungFuShoe((stIdle?sp.ffx-4:1)+sw,-5.5,12,5.2);
   }
-  drawJointedLimb(-8,by+4,-14,by+14,-7,by+21,6.5,5,3.8,'#eab308');
-  drawFist(-6,by+21,3.5);
-  drawMartialTorso(0,by,12.2,6.6,26,'#eab308',{stripe:'#0f172a'});
-  drawNeck(0,by-5.5,6.2,6.4,'#fed7aa','#f1b17e');
-  drawSideHead(0,by-10.5,6.3,7.2,'#fed7aa','#f1b17e','sharp');
-  drawHairProfile(0,by-10.5,6.3,7.2,'hero','#0f172a',{flutter:fl});
-  drawCartoonEye(3,-11.5+by);
-  if(parryTm>0){
-    c.strokeStyle='rgba(253,224,71,0.55)';c.lineWidth=4;c.beginPath();c.roundRect(-15,by-19,30,62,9);c.stroke();
-    drawJointedLimb(7,by+5,19,by-4,26,by-17,7.2,5.4,4,'#eab308');
-    drawFist(26,by-18,4.2);
-    c.strokeStyle='#020617';c.lineWidth=6;c.lineCap='round';c.beginPath();c.arc(12,by-2,24,-0.95,0.65);c.stroke();
-    c.strokeStyle='#fde047';c.lineWidth=3.5;c.stroke();
-    c.strokeStyle='rgba(56,189,248,0.9)';c.lineWidth=2;c.beginPath();c.arc(14,by-2,28,-0.75,0.5);c.stroke();
-  }else if(at==='p'){
-    drawTaperLimb(7,by+4,34,by+4,7.6,4.4,'#eab308');
-    drawFist(37,by+4,4.6);
+  c.save();c.translate(mot.bx,hipY);if(mot.lean)c.rotate(mot.lean);
+  const uBy=-25,fa=sp.fa,ba=sp.ba;
+  if(stIdle){
+    drawJointedLimb(-7,uBy+4,-7+ba[0],uBy+4+ba[1],-7+ba[2],uBy+4+ba[3],6.5,5,3.8,'#eab308');
+    drawHand(-7+ba[2],uBy+4+ba[3],ba[4],'#fed7aa',3.6,ba[5]);
   }else{
-    drawJointedLimb(7,by+4,12,by+12,18,by+4,7.2,5.2,3.8,'#eab308');
-    drawFist(19,by+3,3.8);
+    drawJointedLimb(-8,uBy+4,-14,uBy+14,-7,uBy+21,6.5,5,3.8,'#eab308');
+    drawFist(-6,uBy+21,3.5);
   }
+  drawMartialTorso(0,uBy,12.2,6.6,26,'#eab308',{stripe:'#0f172a'});
+  drawNeck(0,uBy-5.5,6.2,6.4,'#fed7aa','#f1b17e');
+  drawSideHead(0,uBy-10.5,6.3,7.2,'#fed7aa','#f1b17e','sharp');
+  drawHairProfile(0,uBy-10.5,6.3,7.2,'hero','#0f172a',{flutter:fl});
+  drawCartoonEye(3,uBy-11.5);
+  if(parryTm>0){
+    c.strokeStyle='rgba(253,224,71,0.55)';c.lineWidth=4;c.beginPath();c.roundRect(-15,uBy-19,30,62,9);c.stroke();
+    drawJointedLimb(7,uBy+5,19,uBy-4,26,uBy-17,7.2,5.4,4,'#eab308');
+    drawFist(26,uBy-18,4.2);
+    c.strokeStyle='#020617';c.lineWidth=6;c.lineCap='round';c.beginPath();c.arc(12,uBy-2,24,-0.95,0.65);c.stroke();
+    c.strokeStyle='#fde047';c.lineWidth=3.5;c.stroke();
+    c.strokeStyle='rgba(56,189,248,0.9)';c.lineWidth=2;c.beginPath();c.arc(14,uBy-2,28,-0.75,0.5);c.stroke();
+  }else if(at==='p'){
+    drawTaperLimb(7,uBy+4,34,uBy+4,7.6,4.4,'#eab308');
+    drawFist(37,uBy+4,4.6);
+  }else if(stIdle){
+    drawJointedLimb(7,uBy+4,7+fa[0],uBy+4+fa[1],7+fa[2],uBy+4+fa[3],7.2,5.2,3.8,'#eab308');
+    drawHand(7+fa[2],uBy+4+fa[3],fa[4],'#fed7aa',3.8,fa[5]);
+  }else{
+    drawJointedLimb(7,uBy+4,12,uBy+12,18,uBy+4,7.2,5.2,3.8,'#eab308');
+    drawFist(19,uBy+3,3.8);
+  }
+  c.restore();
   c.restore();
 }
 
@@ -1281,58 +1327,71 @@ function drawStyledBoss(b,cfg){
   const spec=BOSS_PORTRAITS[b.type]||{};
   const skin=cfg.skin||spec.skin||'#fed7aa',shade=spec.shade||'#f1b17e',hairCol=cfg.hair||spec.hair||'#0f172a';
   const hairStyle=cfg.hairStyle||spec.hairStyle||'flat',jaw=cfg.jaw||spec.jaw||'sharp';
-  const isWindup=b.at>6&&b.stun<=0&&!b.dying,isStrike=b.at>0&&b.at<=6;
-  const lw=cfg.thick||8.8,fl=(b.mv||b.at>0)?2.6+Math.sin(frm*0.28)*1.2:0.6;
-  drawJointedLimb(-3.5,by+25,-3.5-sw*0.45,by+43,-5-sw,-3.5,lw,lw*0.76,4.5,cfg.pants);
-  drawKungFuShoe(-9-sw,-5.5,12,5.2,cfg.shoe||'#0f172a','#020617');
+  const isWindup=b.at>6&&b.stun<=0&&!b.dying,isStrike=b.at>0&&b.at<=6,isAct=isWindup||isStrike||b.stun>0||b.dying>0;
+  const sp=STANCE_PRESETS[cfg.stance||'power']||STANCE_PRESETS.power,mot=getStanceMotion(sp,b.mv,isAct);
+  const lw=cfg.thick||8.8,fl=(b.mv||b.at>0)?2.6+Math.sin(frm*0.28)*1.2:0.6,hipY=by+25+mot.byOff;
+  drawJointedLimb(mot.bx-3.5,hipY,(isAct?-3.5:sp.bkx)-sw*0.45,hipY+18,(isAct?-5:sp.bfx)-sw,-3.5,lw,lw*0.76,4.5,cfg.pants);
+  drawKungFuShoe((isAct?-9:sp.bfx-4)-sw,-5.5,12,5.2,cfg.shoe||'#0f172a','#020617');
   if(cfg.kick&&isStrike){drawJointedLimb(3.5,by+24,20,by+14,40,by+7,lw,lw*0.76,4.6,cfg.pants);drawKungFuShoe(37,by+1.5,12,6,cfg.shoe||'#0f172a','#020617');}
   else if(cfg.kick&&isWindup){drawJointedLimb(2,by+25,-4,by+30,-11,by+16,lw,lw*0.76,4.6,cfg.pants);drawKungFuShoe(-15,by+11,11,5.5,cfg.shoe||'#0f172a','#020617');}
-  else{drawJointedLimb(3.5,by+25,4+sw*0.45,by+43,5+sw,-3.5,lw,lw*0.76,4.5,cfg.pants);drawKungFuShoe(1+sw,-5.5,12,5.2,cfg.shoe||'#0f172a','#020617');}
+  else{drawJointedLimb(mot.bx+3.5,hipY,(isAct?4:sp.fkx)+sw*0.45,hipY+18,(isAct?5:sp.ffx)+sw,-3.5,lw,lw*0.76,4.5,cfg.pants);drawKungFuShoe((isAct?1:sp.ffx-4)+sw,-5.5,12,5.2,cfg.shoe||'#0f172a','#020617');}
   if(cfg.hakama){
     c.fillStyle=cfg.hakama;c.strokeStyle='#020617';c.lineWidth=2.1;
-    c.beginPath();c.moveTo(-waistW-2,by+20);c.lineTo(waistW+2,by+20);c.lineTo(waistW+7,by+58);c.lineTo(-waistW-7,by+58);c.closePath();c.fill();c.stroke();
-    c.strokeStyle='rgba(255,255,255,0.14)';c.lineWidth=1.4;c.beginPath();c.moveTo(-2,by+24);c.lineTo(-3,by+54);c.moveTo(3,by+24);c.lineTo(4,by+54);c.stroke();
+    c.beginPath();c.moveTo(mot.bx-waistW-2,hipY-5);c.lineTo(mot.bx+waistW+2,hipY-5);c.lineTo(mot.bx+waistW+7,by+58);c.lineTo(mot.bx-waistW-7,by+58);c.closePath();c.fill();c.stroke();
+    c.strokeStyle='rgba(255,255,255,0.14)';c.lineWidth=1.4;c.beginPath();c.moveTo(mot.bx-2,hipY-1);c.lineTo(mot.bx-3,by+54);c.moveTo(mot.bx+3,hipY-1);c.lineTo(mot.bx+4,by+54);c.stroke();
   }
-  const armCol=cfg.arm||cfg.top;
-  drawJointedLimb(-8,by+4,-13,by+14,-7,by+21,6.5,5,3.8,armCol);
-  drawFist(-6,by+21,3.5,skin);
-  drawMartialTorso(0,by,shW,waistW,26,cfg.top,{
+  c.save();c.translate(mot.bx,hipY);if(mot.lean)c.rotate(mot.lean);
+  const uBy=-25,armCol=cfg.arm||cfg.top,fa=sp.fa,ba=sp.ba;
+  if(!isAct){
+    drawJointedLimb(-7,uBy+4,-7+ba[0],uBy+4+ba[1],-7+ba[2],uBy+4+ba[3],6.5,5,3.8,armCol);
+    drawHand(-7+ba[2],uBy+4+ba[3],ba[4],skin,3.6,ba[5]);
+  }else{
+    drawJointedLimb(-8,uBy+4,-13,uBy+14,-7,uBy+21,6.5,5,3.8,armCol);
+    drawFist(-6,uBy+21,3.5,skin);
+  }
+  drawMartialTorso(0,uBy,shW,waistW,26,cfg.top,{
     skin,belly:cfg.belly,pattern:cfg.pattern,vneck:cfg.vneck,openGi:cfg.openGi,
     bareChest:cfg.bareChest,chestHair:cfg.chestHair,vest:cfg.vest,tie:cfg.tie,
     chineseButtons:cfg.chineseButtons,towel:cfg.towel,whiteCuffs:cfg.whiteCuffs
   });
   if(cfg.belt){
-    drawFlowRibbon(-waistW,by+22,9+fl*1.2,3.2,cfg.belt,0,-1);
-    c.fillStyle=cfg.belt;c.fillRect(-waistW-1,by+20,waistW*2+2,4);
-    c.strokeStyle='#020617';c.lineWidth=1.4;c.strokeRect(-waistW-1,by+20,waistW*2+2,4);
+    drawFlowRibbon(-waistW,uBy+22,9+fl*1.2,3.2,cfg.belt,0,-1);
+    c.fillStyle=cfg.belt;c.fillRect(-waistW-1,uBy+20,waistW*2+2,4);
+    c.strokeStyle='#020617';c.lineWidth=1.4;c.strokeRect(-waistW-1,uBy+20,waistW*2+2,4);
   }
-  if(cfg.buckle){c.fillStyle='#fbbf24';c.fillRect(1,by+20,5,4);}
-  drawNeck(0,by-5.5,6.2,6.6,skin,shade);
-  drawSideHead(0,by-10.5,6.4,7.2,skin,shade,jaw,cfg.nose||'normal');
-  drawHairProfile(0,by-10.5,6.4,7.2,hairStyle,hairCol,{flutter:fl});
+  if(cfg.buckle){c.fillStyle='#fbbf24';c.fillRect(1,uBy+20,5,4);}
+  drawNeck(0,uBy-5.5,6.2,6.6,skin,shade);
+  drawSideHead(0,uBy-10.5,6.4,7.2,skin,shade,jaw,cfg.nose||'normal');
+  drawHairProfile(0,uBy-10.5,6.4,7.2,hairStyle,hairCol,{flutter:fl});
   if(cfg.headband){
-    drawFlowRibbon(-6,by-13.5,8+fl*1.4,3.0,cfg.headband,1,-1);
-    c.fillStyle=cfg.headband;c.fillRect(-6.5,by-15,13,3.2);
-    c.strokeStyle='#020617';c.lineWidth=1.2;c.strokeRect(-6.5,by-15,13,3.2);
+    drawFlowRibbon(-6,uBy-13.5,8+fl*1.4,3.0,cfg.headband,1,-1);
+    c.fillStyle=cfg.headband;c.fillRect(-6.5,uBy-15,13,3.2);
+    c.strokeStyle='#020617';c.lineWidth=1.2;c.strokeRect(-6.5,uBy-15,13,3.2);
   }
-  if(cfg.glasses){c.fillStyle='#e0f2fe';c.strokeStyle='#020617';c.lineWidth=1.5;c.fillRect(0.5,by-13.5,6.5,3.5);c.strokeRect(0.5,by-13.5,6.5,3.5);}
-  else drawCartoonEye(2.8,by-11.5);
-  if(cfg.scar){c.strokeStyle='#dc2626';c.lineWidth=1.6;c.beginPath();c.moveTo(1.5,by-14);c.lineTo(4.5,by-7);c.stroke();}
-  if(cfg.mustache){c.fillStyle=hairCol;c.fillRect(1.5,by-7.5,5.5,2.2);}
-  if(cfg.beard){c.fillStyle=hairCol;c.fillRect(-1.5,by-7.5,7.5,5);}
-  if(cfg.fullBeard){c.fillStyle=hairCol;c.beginPath();c.moveTo(-3.5,by-7.5);c.quadraticCurveTo(1.5,by-1,6.5,by-4.5);c.lineTo(6,by-8);c.closePath();c.fill();}
-  const reach=isStrike?34:(isWindup?-4:17),ay=isWindup?by+1:by+5;
-  drawTaperLimb(7,by+4,reach,ay,cfg.armW||7.5,4.3,armCol);
-  drawFist(reach+(isWindup?-2:2),ay,4.2,skin);
-  if(cfg.weapon==='hook'){c.lineCap='round';c.strokeStyle='#020617';c.lineWidth=5.2;c.beginPath();c.arc(reach+(isWindup?-6:8),ay,7,-1.2,1.6);c.stroke();c.strokeStyle='#cbd5e1';c.lineWidth=2.8;c.stroke();}
-  else if(cfg.weapon==='knife'){drawOutLimb(reach+2,ay,reach+(isWindup?-12:16),ay+(isWindup?-6:-2),3,'#e2e8f0');}
-  else if(cfg.weapon==='bokken'){drawOutLimb(reach,ay,isStrike?reach+28:(isWindup?reach-14:reach+12),isStrike?ay:by-22,3.5,'#b45309');}
-  else if(cfg.weapon==='katana'){drawOutLimb(reach+2,ay,isStrike?reach+32:(isWindup?reach-16:reach+16),isStrike?ay:by-20,3.2,'#f8fafc');c.fillStyle='#fbbf24';c.strokeStyle='#020617';c.lineWidth=1.2;c.fillRect(reach-1,ay-4,3.5,8);c.strokeRect(reach-1,ay-4,3.5,8);}
-  else if(cfg.weapon==='claw'){c.fillStyle='#94a3b8';c.strokeStyle='#020617';c.lineWidth=1.5;c.fillRect(reach-2,ay-5,7,10);c.strokeRect(reach-2,ay-5,7,10);c.strokeStyle='#f8fafc';c.lineWidth=2;for(let i=-4;i<=4;i+=2.6){c.beginPath();c.moveTo(reach+(isWindup?0:5),ay+i);c.lineTo(reach+(isWindup?-12:19),ay+i);c.stroke();}}
-  else if(cfg.weapon==='gourd'){c.fillStyle='#d97706';c.strokeStyle='#020617';c.lineWidth=1.6;c.beginPath();c.arc(reach+6,ay+2,5,0,7);c.fill();c.stroke();c.beginPath();c.arc(reach+6,ay-4,3.2,0,7);c.fill();c.stroke();}
+  if(cfg.glasses){c.fillStyle='#e0f2fe';c.strokeStyle='#020617';c.lineWidth=1.5;c.fillRect(0.5,uBy-13.5,6.5,3.5);c.strokeRect(0.5,uBy-13.5,6.5,3.5);}
+  else drawCartoonEye(2.8,uBy-11.5);
+  if(cfg.scar){c.strokeStyle='#dc2626';c.lineWidth=1.6;c.beginPath();c.moveTo(1.5,uBy-14);c.lineTo(4.5,uBy-7);c.stroke();}
+  if(cfg.mustache){c.fillStyle=hairCol;c.fillRect(1.5,uBy-7.5,5.5,2.2);}
+  if(cfg.beard){c.fillStyle=hairCol;c.fillRect(-1.5,uBy-7.5,7.5,5);}
+  if(cfg.fullBeard){c.fillStyle=hairCol;c.beginPath();c.moveTo(-3.5,uBy-7.5);c.quadraticCurveTo(1.5,uBy-1,6.5,uBy-4.5);c.lineTo(6,uBy-8);c.closePath();c.fill();}
+  const hx=isStrike?34:(isWindup?-4:(isAct?17:7+fa[2])),hy=isWindup?uBy+1:(isAct?uBy+5:uBy+4+fa[3]);
+  if(!isAct){
+    drawJointedLimb(7,uBy+4,7+fa[0],uBy+4+fa[1],hx,hy,cfg.armW||7.5,5.4,4.2,armCol);
+    drawHand(hx,hy,fa[4],skin,4.1,fa[5]);
+  }else{
+    drawTaperLimb(7,uBy+4,hx,hy,cfg.armW||7.5,4.3,armCol);
+    drawFist(hx+(isWindup?-2:2),hy,4.2,skin);
+  }
+  if(cfg.weapon==='hook'){c.lineCap='round';c.strokeStyle='#020617';c.lineWidth=5.2;c.beginPath();c.arc(hx+(isWindup?-6:6),hy,7,-1.2,1.6);c.stroke();c.strokeStyle='#cbd5e1';c.lineWidth=2.8;c.stroke();}
+  else if(cfg.weapon==='knife'){drawOutLimb(hx+2,hy,hx+(isWindup?-12:14),hy+(isWindup?-6:-2),3,'#e2e8f0');}
+  else if(cfg.weapon==='bokken'){drawOutLimb(hx,hy,isStrike?hx+28:(isWindup?hx-14:hx+10),isStrike?hy:hy-20,3.5,'#b45309');}
+  else if(cfg.weapon==='katana'){drawOutLimb(hx+2,hy,isStrike?hx+32:(isWindup?hx-16:hx+14),isStrike?hy:hy-20,3.2,'#f8fafc');c.fillStyle='#fbbf24';c.strokeStyle='#020617';c.lineWidth=1.2;c.fillRect(hx-1,hy-4,3.5,8);c.strokeRect(hx-1,hy-4,3.5,8);}
+  else if(cfg.weapon==='claw'){c.fillStyle='#94a3b8';c.strokeStyle='#020617';c.lineWidth=1.5;c.fillRect(hx-2,hy-5,7,10);c.strokeRect(hx-2,hy-5,7,10);c.strokeStyle='#f8fafc';c.lineWidth=2;for(let i=-4;i<=4;i+=2.6){c.beginPath();c.moveTo(hx+(isWindup?0:5),hy+i);c.lineTo(hx+(isWindup?-12:19),hy+i);c.stroke();}}
+  else if(cfg.weapon==='gourd'){c.fillStyle='#d97706';c.strokeStyle='#020617';c.lineWidth=1.6;c.beginPath();c.arc(hx+5,hy+2,5,0,7);c.fill();c.stroke();c.beginPath();c.arc(hx+5,hy-4,3.2,0,7);c.fill();c.stroke();}
+  c.restore();
   if(isWindup){
     const wMax=Math.max(1,(b.atMax||22)-6),prog=1-(b.at-6)/wMax;
-    drawTelegraph(cfg.kick?-11:reach-2,cfg.kick?by+16:ay,prog,b.atkKind);
+    drawTelegraph(cfg.kick?-11:hx-2,cfg.kick?by+16:by+25+hy,prog,b.atkKind);
   }
 }
 
@@ -1351,68 +1410,90 @@ function drawBoss(b){
   }[b.type]||{hSc:1.00,bSc:1.00};
   c.scale(b.f*1.12*bossScale.bSc,1.12*bossScale.hSc);
   const sw=b.mv?Math.sin(frm*.3)*9:0,by=-64,fl=(b.mv||b.at>0)?2.6+Math.sin(frm*0.28)*1.2:0.6;
-  const isWindup=b.at>6&&b.stun<=0&&!b.dying,isStrike=b.at>0&&b.at<=6;
+  const isWindup=b.at>6&&b.stun<=0&&!b.dying,isStrike=b.at>0&&b.at<=6,isAct=isWindup||isStrike||b.stun>0||b.dying>0;
   if(b.atkKind==='dashAtk'&&isWindup){c.translate(-3,5);c.scale(1.06,0.88);}
 
   if(b.type==='kareem'){
-    drawJointedLimb(-4,by+26,-4.5-sw*0.45,by+44,-6-sw,-3.5,8.8,6.6,4.5,'#1e293b');
-    drawKungFuShoe(-10-sw,-5.5,12,5.2,'#f8fafc','#0f172a');
+    const sp=STANCE_PRESETS.reach_kareem,mot=getStanceMotion(sp,b.mv,isAct),hipY=by+26+mot.byOff;
+    drawJointedLimb(mot.bx-4,hipY,(isAct?-4.5:sp.bkx)-sw*0.45,hipY+18,(isAct?-6:sp.bfx)-sw,-3.5,8.8,6.6,4.5,'#1e293b');
+    drawKungFuShoe((isAct?-10:sp.bfx-4)-sw,-5.5,12,5.2,'#f8fafc','#0f172a');
     if(isStrike){drawJointedLimb(4,by+25,21,by+16,38,by+10,8.8,6.6,4.5,'#1e293b');drawKungFuShoe(35,by+4.5,12,6,'#f8fafc','#0f172a');}
     else if(isWindup){drawJointedLimb(4,by+26,-4,by+30,-10,by+16,8.8,6.6,4.5,'#1e293b');drawKungFuShoe(-14,by+11,11,5.5,'#f8fafc','#0f172a');}
-    else{drawJointedLimb(4,by+26,4.5+sw*0.45,by+44,6+sw,-3.5,8.8,6.6,4.5,'#1e293b');drawKungFuShoe(2+sw,-5.5,12,5.2,'#f8fafc','#0f172a');}
-    drawJointedLimb(-7,by+4,-12,by+14,-7,by+21,6.2,4.8,3.6,'#8d5524');
-    drawMartialTorso(0,by+18,9.2,8,10,'#1e293b',{stripe:'#f8fafc'});
-    drawMartialTorso(0,by-2,12.5,7.4,22,'#8d5524',{bareChest:1});
-    drawNeck(0,by-7.5,6.2,6.4,'#8d5524','#6b3e18');
-    drawSideHead(0,by-12.5,6.4,7.2,'#8d5524','#6b3e18','sharp');
-    drawHairProfile(0,by-12.5,6.4,7.2,'afro','#111827',{flutter:fl});
-    c.fillStyle='#facc15';c.strokeStyle='#020617';c.lineWidth=1.5;c.beginPath();c.roundRect(0.5,by-15.5,7.5,4,1.5);c.fill();c.stroke();
-    c.fillStyle='#111827';c.beginPath();c.roundRect(1,by-8,4.8,2.8,1.2);c.fill();
-    drawTaperLimb(7,by+4,isWindup?-4:19,isWindup?by:by+9,7.2,4.2,'#8d5524');
-    drawFist(isWindup?-4:20,isWindup?by:by+9,4.2,'#8d5524');
+    else{drawJointedLimb(mot.bx+4,hipY,(isAct?4.5:sp.fkx)+sw*0.45,hipY+18,(isAct?6:sp.ffx)+sw,-3.5,8.8,6.6,4.5,'#1e293b');drawKungFuShoe((isAct?2:sp.ffx-4)+sw,-5.5,12,5.2,'#f8fafc','#0f172a');}
+    c.save();c.translate(mot.bx,hipY);if(mot.lean)c.rotate(mot.lean);
+    const uBy=-26,fa=sp.fa,ba=sp.ba;
+    if(!isAct){
+      drawJointedLimb(-7,uBy+4,-7+ba[0],uBy+4+ba[1],-7+ba[2],uBy+4+ba[3],6.2,4.8,3.6,'#8d5524');
+      drawHand(-7+ba[2],uBy+4+ba[3],ba[4],'#8d5524',3.8,ba[5]);
+    }else{drawJointedLimb(-7,uBy+4,-12,uBy+14,-7,uBy+21,6.2,4.8,3.6,'#8d5524');}
+    drawMartialTorso(0,uBy+18,9.2,8,10,'#1e293b',{stripe:'#f8fafc'});
+    drawMartialTorso(0,uBy-2,12.5,7.4,22,'#8d5524',{bareChest:1});
+    drawNeck(0,uBy-7.5,6.2,6.4,'#8d5524','#6b3e18');
+    drawSideHead(0,uBy-12.5,6.4,7.2,'#8d5524','#6b3e18','sharp');
+    drawHairProfile(0,uBy-12.5,6.4,7.2,'afro','#111827',{flutter:fl});
+    c.fillStyle='#facc15';c.strokeStyle='#020617';c.lineWidth=1.5;c.beginPath();c.roundRect(0.5,uBy-15.5,7.5,4,1.5);c.fill();c.stroke();
+    c.fillStyle='#111827';c.beginPath();c.roundRect(1,uBy-8,4.8,2.8,1.2);c.fill();
+    if(!isAct){
+      drawJointedLimb(7,uBy+4,7+fa[0],uBy+4+fa[1],7+fa[2],uBy+4+fa[3],7.2,5.2,4.0,'#8d5524');
+      drawHand(7+fa[2],uBy+4+fa[3],fa[4],'#8d5524',4.2,fa[5]);
+    }else{
+      drawTaperLimb(7,uBy+4,isWindup?-4:19,isWindup?uBy:uBy+9,7.2,4.2,'#8d5524');
+      drawFist(isWindup?-4:20,isWindup?uBy:uBy+9,4.2,'#8d5524');
+    }
+    c.restore();
     if(isWindup)drawTelegraph(-10,by+16,1-(b.at-6)/Math.max(1,(b.atMax||22)-6),b.atkKind);
   }else if(b.type==='inosanto'){
-    drawJointedLimb(-3.5,by+25,-3.5-sw*0.45,by+43,-5-sw,-3.5,8.8,6.6,4.5,'#111827');
-    drawJointedLimb(3.5,by+25,4+sw*0.45,by+43,5+sw,-3.5,8.8,6.6,4.5,'#111827');
-    drawKungFuShoe(-9-sw,-5.5,11,5.2,'#0f172a','#020617');drawKungFuShoe(1+sw,-5.5,11,5.2,'#0f172a','#020617');
-    drawJointedLimb(-8,by+4,-13,by+14,-7,by+21,6.5,5,3.8,'#111827');
-    drawMartialTorso(0,by,12.5,7.4,26,'#111827');
-    drawFlowRibbon(-7.4,by+21,9+fl*1.2,3.2,'#ef4444',0,-1);
-    c.fillStyle='#ef4444';c.fillRect(-8.4,by+19,16.8,4);c.strokeStyle='#020617';c.lineWidth=1.4;c.strokeRect(-8.4,by+19,16.8,4);
-    drawNeck(0,by-5.5,6.2,6.4,'#e0ac69','#c68b49');
-    drawSideHead(0,by-10.5,6.4,7.2,'#e0ac69','#c68b49','sharp');
-    drawHairProfile(0,by-10.5,6.4,7.2,'curly','#0f172a',{flutter:fl});
-    drawCartoonEye(2.8,by-11.5);
-    c.fillStyle='#0f172a';c.fillRect(1.5,by-7.5,5.5,2.2);
-    const ax=isWindup?-4:18,ay=isWindup?by+1:by+5;
-    drawTaperLimb(7,by+4,ax,ay,7.2,4.2,'#111827');
+    const sp=STANCE_PRESETS.reach_guard,mot=getStanceMotion(sp,b.mv,isAct),hipY=by+25+mot.byOff;
+    drawJointedLimb(mot.bx-3.5,hipY,(isAct?-3.5:sp.bkx)-sw*0.45,hipY+18,(isAct?-5:sp.bfx)-sw,-3.5,8.8,6.6,4.5,'#111827');
+    drawJointedLimb(mot.bx+3.5,hipY,(isAct?4:sp.fkx)+sw*0.45,hipY+18,(isAct?5:sp.ffx)+sw,-3.5,8.8,6.6,4.5,'#111827');
+    drawKungFuShoe((isAct?-9:sp.bfx-4)-sw,-5.5,11,5.2,'#0f172a','#020617');drawKungFuShoe((isAct?1:sp.ffx-4)+sw,-5.5,11,5.2,'#0f172a','#020617');
+    c.save();c.translate(mot.bx,hipY);if(mot.lean)c.rotate(mot.lean);
+    const uBy=-25,fa=sp.fa,ba=sp.ba;
+    if(!isAct){
+      drawJointedLimb(-7,uBy+4,-7+ba[0],uBy+4+ba[1],-7+ba[2],uBy+4+ba[3],6.5,5,3.8,'#111827');
+      drawFist(-7+ba[2],uBy+4+ba[3],3.8,'#e0ac69');
+    }else{
+      drawJointedLimb(-8,uBy+4,-13,uBy+14,-7,uBy+21,6.5,5,3.8,'#111827');
+    }
+    drawMartialTorso(0,uBy,12.5,7.4,26,'#111827');
+    drawFlowRibbon(-7.4,uBy+21,9+fl*1.2,3.2,'#ef4444',0,-1);
+    c.fillStyle='#ef4444';c.fillRect(-8.4,uBy+19,16.8,4);c.strokeStyle='#020617';c.lineWidth=1.4;c.strokeRect(-8.4,uBy+19,16.8,4);
+    drawNeck(0,uBy-5.5,6.2,6.4,'#e0ac69','#c68b49');
+    drawSideHead(0,uBy-10.5,6.4,7.2,'#e0ac69','#c68b49','sharp');
+    drawHairProfile(0,uBy-10.5,6.4,7.2,'curly','#0f172a',{flutter:fl});
+    drawCartoonEye(2.8,uBy-11.5);
+    c.fillStyle='#0f172a';c.fillRect(1.5,uBy-7.5,5.5,2.2);
+    const ax=isWindup?-4:(isAct?18:7+fa[2]),ay=isWindup?uBy+1:(isAct?uBy+5:uBy+4+fa[3]);
+    if(!isAct)drawJointedLimb(7,uBy+4,7+fa[0],uBy+4+fa[1],ax,ay,7.2,5.4,4.2,'#111827');
+    else drawTaperLimb(7,uBy+4,ax,ay,7.2,4.2,'#111827');
     drawFist(ax,ay,4,'#e0ac69');
-    const ang=isStrike?Math.sin(frm*0.9)*1.4:(isWindup?-2.2:0.3);
+    const ang=isStrike?Math.sin(frm*0.9)*1.4:(isWindup?-2.2:0.9);
     const nx1=ax+Math.cos(ang)*14,ny1=ay+Math.sin(ang)*14;
     const nx2=ax+6+Math.cos(ang)*18,ny2=ay-4+Math.sin(ang)*18;
     const nx3=ax+6+Math.cos(ang+0.6)*32,ny3=ay-4+Math.sin(ang+0.6)*32;
     drawOutLimb(ax,ay,nx1,ny1,3.5,'#fbbf24');
     c.strokeStyle='#cbd5e1';c.lineWidth=1.8;c.beginPath();c.moveTo(nx1,ny1);c.lineTo(nx2,ny2);c.stroke();
     drawOutLimb(nx2,ny2,nx3,ny3,3.5,'#fbbf24');
-    if(isWindup)drawTelegraph(ax,ay,1-(b.at-6)/Math.max(1,(b.atMax||22)-6),b.atkKind);
+    c.restore();
+    if(isWindup)drawTelegraph(ax,by+25+ay,1-(b.at-6)/Math.max(1,(b.atMax||22)-6),b.atkKind);
   }else{
     const map={
-      foreman:{top:'#475569',arm:'#fed7aa',pants:'#1e293b',belt:'#0f172a',towel:'#e2e8f0',shW:12.2,waistW:7.6,weapon:'hook'},
-      shaomi:{top:'#991b1b',arm:'#fed7aa',pants:'#111827',belt:'#fbbf24',towel:'#fde68a',shW:11.8,waistW:6.8,kick:1},
-      misaki:{top:'#f5f5f4',pants:'#334155',belt:'#1e293b',mustache:1,shW:12.2,waistW:7.6,weapon:'knife'},
-      sensei:{top:'#f8fafc',pants:'#0f172a',belt:'#0f172a',headband:'#e2e8f0',glasses:1,mustache:1,shW:12.2,waistW:7.4,weapon:'bokken'},
-      western:{top:'#f8fafc',vest:'#451a03',tie:'#ef4444',pants:'#1e293b',hair:'#b45309',hairStyle:'part',shW:13.6,waistW:8.8,thick:9.2},
-      suzuki:{top:'#111827',pants:'#090d16',hakama:'#090d16',jaw:'square',mustache:1,shW:12.6,waistW:7.6,weapon:'katana'},
-      antonio:{top:'#e2e8f0',skin:'#fed7aa',pants:'#090d16',belt:'#090d16',buckle:1,pattern:1,vneck:1,belly:1,hair:'#1c1917',hairStyle:'curly',fullBeard:1,shW:13.4,waistW:10.8,thick:9.2},
-      mrkarate:{top:'#f8fafc',skin:'#fed7aa',openGi:1,pants:'#f8fafc',shoe:'#f8fafc',belt:'#0f172a',hairStyle:'bob70',shW:12,waistW:6.8,kick:1},
-      masterkarate:{top:'#fed7aa',bareChest:1,chestHair:1,pants:'#f8fafc',shoe:'#f8fafc',belt:'#0f172a',hair:'#92400e',hairStyle:'wavy',mustache:1,beard:1,shW:13.6,waistW:7.6,thick:9.2,kick:1},
-      ohara:{top:'#f8fafc',pants:'#f8fafc',shoe:'#f8fafc',belt:'#0f172a',hair:'#78350f',hairStyle:'part',jaw:'square',scar:1,shW:13,waistW:7.8},
-      bolo:{top:'#e0ac69',skin:'#e0ac69',bareChest:1,pants:'#0f172a',belt:'#ef4444',hairStyle:'bob70',jaw:'square',shW:15.5,waistW:8.6,thick:10.2,armW:8.6},
-      mrhan:{top:'#312e81',pants:'#090d16',hair:'#cbd5e1',hairStyle:'slick',chineseButtons:1,shW:12,waistW:7.4,weapon:'claw'},
-      jihanjai:{top:'#e7d3a3',pants:'#e7d3a3',shoe:'#1e293b',belt:'#0f172a',hairStyle:'slick',shW:11.8,waistW:6.8,kick:1},
-      jackie:{top:'#e0f2fe',pants:'#1e293b',belt:'#38bdf8',hairStyle:'jackie80',nose:'round',shW:12,waistW:7.2,weapon:'gourd',kick:1},
-      jetli:{top:'#1e3a8a',pants:'#1e3a8a',belt:'#f8fafc',chineseButtons:1,hairStyle:'shortNeat',shW:11.2,waistW:6.6,kick:1},
-      donnie:{top:'#111827',pants:'#090d16',hakama:'#111827',chineseButtons:1,whiteCuffs:1,hairStyle:'shortNeat',jaw:'square',shW:12.6,waistW:7.2}
+      foreman:{stance:'power',top:'#475569',arm:'#fed7aa',pants:'#1e293b',belt:'#0f172a',towel:'#e2e8f0',shW:12.2,waistW:7.6,weapon:'hook'},
+      shaomi:{stance:'power',top:'#991b1b',arm:'#fed7aa',pants:'#111827',belt:'#fbbf24',towel:'#fde68a',shW:11.8,waistW:6.8,kick:1},
+      misaki:{stance:'power',top:'#f5f5f4',pants:'#334155',belt:'#1e293b',mustache:1,shW:12.2,waistW:7.6,weapon:'knife'},
+      sensei:{stance:'karate',top:'#f8fafc',pants:'#0f172a',belt:'#0f172a',headband:'#e2e8f0',glasses:1,mustache:1,shW:12.2,waistW:7.4,weapon:'bokken'},
+      western:{stance:'power',top:'#f8fafc',vest:'#451a03',tie:'#ef4444',pants:'#1e293b',hair:'#b45309',hairStyle:'part',shW:13.6,waistW:8.8,thick:9.2},
+      suzuki:{stance:'karate',top:'#111827',pants:'#090d16',hakama:'#090d16',jaw:'square',mustache:1,shW:12.6,waistW:7.6,weapon:'katana'},
+      antonio:{stance:'power',top:'#e2e8f0',skin:'#fed7aa',pants:'#090d16',belt:'#090d16',buckle:1,pattern:1,vneck:1,belly:1,hair:'#1c1917',hairStyle:'curly',fullBeard:1,shW:13.4,waistW:10.8,thick:9.2},
+      mrkarate:{stance:'karate',top:'#f8fafc',skin:'#fed7aa',openGi:1,pants:'#f8fafc',shoe:'#f8fafc',belt:'#0f172a',hairStyle:'bob70',shW:12,waistW:6.8,kick:1},
+      masterkarate:{stance:'karate',top:'#fed7aa',bareChest:1,chestHair:1,pants:'#f8fafc',shoe:'#f8fafc',belt:'#0f172a',hair:'#92400e',hairStyle:'wavy',mustache:1,beard:1,shW:13.6,waistW:7.6,thick:9.2,kick:1},
+      ohara:{stance:'karate',top:'#f8fafc',pants:'#f8fafc',shoe:'#f8fafc',belt:'#0f172a',hair:'#78350f',hairStyle:'part',jaw:'square',scar:1,shW:13,waistW:7.8},
+      bolo:{stance:'power',top:'#e0ac69',skin:'#e0ac69',bareChest:1,pants:'#0f172a',belt:'#ef4444',hairStyle:'bob70',jaw:'square',shW:15.5,waistW:8.6,thick:10.2,armW:8.6},
+      mrhan:{stance:'power_han',top:'#312e81',pants:'#090d16',hair:'#cbd5e1',hairStyle:'slick',chineseButtons:1,shW:12,waistW:7.4,weapon:'claw'},
+      jihanjai:{stance:'wushu_flow',top:'#e7d3a3',pants:'#e7d3a3',shoe:'#1e293b',belt:'#0f172a',hairStyle:'slick',shW:11.8,waistW:6.8,kick:1},
+      jackie:{stance:'wushu_flow',top:'#e0f2fe',pants:'#1e293b',belt:'#38bdf8',hairStyle:'jackie80',nose:'round',shW:12,waistW:7.2,weapon:'gourd',kick:1},
+      jetli:{stance:'wushu_jetli',top:'#1e3a8a',pants:'#1e3a8a',belt:'#f8fafc',chineseButtons:1,hairStyle:'shortNeat',shW:11.2,waistW:6.6,kick:1},
+      donnie:{stance:'wingchun',top:'#111827',pants:'#090d16',hakama:'#111827',chineseButtons:1,whiteCuffs:1,hairStyle:'shortNeat',jaw:'square',shW:12.6,waistW:7.2}
     };
     drawStyledBoss(b,map[b.type]||map.foreman);
   }
@@ -1428,37 +1509,49 @@ function drawMinion(x,y,w,h,f,act,at,mv,stun,gd,atMax=20,isElite=false){
   const sw=mv?Math.sin(frm*.35)*10:0,by=-62,fl=(mv||at>0)?2.4+Math.sin(frm*0.26)*1.2:0.5;
   const col=isElite?(act===3?'#0f172a':'#991b1b'):(act===1?'#94a3b8':act===2?'#f8fafc':act===3?'#475569':'#1e293b');
   const pantsCol=isElite?'#111827':'#1e293b';
-  const isWindup=at>5&&stun<=0,isStrike=at>0&&at<=5;
-  drawJointedLimb(-3.5,by+24,-3.5-sw*0.45,by+41,-5-sw,-3.5,8.4,6.4,4.2,pantsCol);
-  drawJointedLimb(3.5,by+24,3.5+sw*0.45,by+41,5+sw,-3.5,8.4,6.4,4.2,pantsCol);
-  drawKungFuShoe(-9-sw,-5.5,11,5,'#0f172a','#020617');drawKungFuShoe(1+sw,-5.5,11,5,'#0f172a','#020617');
-  drawJointedLimb(-7,by+4,-12,by+13,-7,by+19,6,4.8,3.6,col);
-  drawFist(-6,by+19,3.3);
-  drawMartialTorso(0,by,isElite?12.4:10.6,isElite?6.8:7.2,25,col);
-  if(isElite){
-    drawFlowRibbon(-6.8,by+21,8+fl*1.2,3,'#fbbf24',0,-1);
-    c.fillStyle='#fbbf24';c.fillRect(-7.5,by+19,15,4);c.fillRect(-10,by+1,5,3);c.fillRect(5,by+1,5,3);
-    c.strokeStyle='#020617';c.lineWidth=1.4;c.strokeRect(-7.5,by+19,15,4);
+  const isWindup=at>5&&stun<=0,isStrike=at>0&&at<=5,isAct=isWindup||isStrike||stun>0||gd>0;
+  const sp=STANCE_PRESETS[act===2?'karate':'power'],mot=getStanceMotion(sp,mv,isAct),hipY=by+24+mot.byOff;
+  drawJointedLimb(mot.bx-3.5,hipY,(isAct?-3.5:sp.bkx)-sw*0.45,hipY+17,(isAct?-5:sp.bfx)-sw,-3.5,8.4,6.4,4.2,pantsCol);
+  drawJointedLimb(mot.bx+3.5,hipY,(isAct?3.5:sp.fkx)+sw*0.45,hipY+17,(isAct?5:sp.ffx)+sw,-3.5,8.4,6.4,4.2,pantsCol);
+  drawKungFuShoe((isAct?-9:sp.bfx-4)-sw,-5.5,11,5,'#0f172a','#020617');drawKungFuShoe((isAct?1:sp.ffx-4)+sw,-5.5,11,5,'#0f172a','#020617');
+  c.save();c.translate(mot.bx,hipY);if(mot.lean)c.rotate(mot.lean);
+  const uBy=-24,fa=sp.fa,ba=sp.ba;
+  if(!isAct){
+    drawJointedLimb(-7,uBy+4,-7+ba[0],uBy+4+ba[1],-7+ba[2],uBy+4+ba[3],6,4.8,3.6,col);
+    drawHand(-7+ba[2],uBy+4+ba[3],ba[4],'#fed7aa',3.4,ba[5]);
+  }else{
+    drawJointedLimb(-7,uBy+4,-12,uBy+13,-7,uBy+19,6,4.8,3.6,col);
+    drawFist(-6,uBy+19,3.3);
   }
-  drawNeck(0,by-5.5,6,6,'#fed7aa','#f1b17e');
-  drawSideHead(0,by-10,6.2,7,'#fed7aa','#f1b17e',isElite?'square':'round');
-  drawHairProfile(0,by-10,6.2,7,isElite?'hero':'flat','#0f172a',{flutter:isElite?fl:0});
-  drawCartoonEye(2.8,by-11);
+  drawMartialTorso(0,uBy,isElite?12.4:10.6,isElite?6.8:7.2,25,col);
   if(isElite){
-    drawFlowRibbon(-6,by-13,8+fl*1.3,2.8,'#ef4444',1,-1);
-    c.fillStyle='#ef4444';c.fillRect(-6.5,by-14.5,13,3.2);c.strokeStyle='#020617';c.lineWidth=1.2;c.strokeRect(-6.5,by-14.5,13,3.2);
+    drawFlowRibbon(-6.8,uBy+21,8+fl*1.2,3,'#fbbf24',0,-1);
+    c.fillStyle='#fbbf24';c.fillRect(-7.5,uBy+19,15,4);c.fillRect(-10,uBy+1,5,3);c.fillRect(5,uBy+1,5,3);
+    c.strokeStyle='#020617';c.lineWidth=1.4;c.strokeRect(-7.5,uBy+19,15,4);
+  }
+  drawNeck(0,uBy-5.5,6,6,'#fed7aa','#f1b17e');
+  drawSideHead(0,uBy-10,6.2,7,'#fed7aa','#f1b17e',isElite?'square':'round');
+  drawHairProfile(0,uBy-10,6.2,7,isElite?'hero':'flat','#0f172a',{flutter:isElite?fl:0});
+  drawCartoonEye(2.8,uBy-11);
+  if(isElite){
+    drawFlowRibbon(-6,uBy-13,8+fl*1.3,2.8,'#ef4444',1,-1);
+    c.fillStyle='#ef4444';c.fillRect(-6.5,uBy-14.5,13,3.2);c.strokeStyle='#020617';c.lineWidth=1.2;c.strokeRect(-6.5,uBy-14.5,13,3.2);
   }
   if(gd>0){
-    drawTaperLimb(7,by+4,15,by-7,6.8,4.0,col);
-    drawFist(16,by-8,3.8);
-    c.strokeStyle='#020617';c.lineWidth=5.5;c.beginPath();c.arc(8,by-2,22,-0.85,0.85);c.stroke();
+    drawTaperLimb(7,uBy+4,15,uBy-7,6.8,4.0,col);
+    drawFist(16,uBy-8,3.8);
+    c.strokeStyle='#020617';c.lineWidth=5.5;c.beginPath();c.arc(8,uBy-2,22,-0.85,0.85);c.stroke();
     c.strokeStyle='#60a5fa';c.lineWidth=3;c.stroke();
+  }else if(!isAct){
+    drawJointedLimb(7,uBy+4,7+fa[0],uBy+4+fa[1],7+fa[2],uBy+4+fa[3],6.8,5.0,3.8,col);
+    drawHand(7+fa[2],uBy+4+fa[3],fa[4],'#fed7aa',3.8,fa[5]);
   }else{
-    const ax=isStrike?29:(isWindup?-6:16),ay=isWindup?by+1:by+5,fx=isStrike?32:(isWindup?-8:17);
-    drawTaperLimb(7,by+4,ax,ay,6.8,4.0,col);
+    const ax=isStrike?29:-6,ay=isWindup?uBy+1:uBy+5,fx=isStrike?32:-8;
+    drawTaperLimb(7,uBy+4,ax,ay,6.8,4.0,col);
     drawFist(fx,ay,4.2);
-    if(isWindup)drawTelegraph(fx,ay,1-(at-5)/Math.max(1,(atMax||20)-5));
+    if(isWindup){c.restore();drawTelegraph(fx,by+24+ay,1-(at-5)/Math.max(1,(atMax||20)-5));c.restore();return;}
   }
+  c.restore();
   c.restore();
 }
 
@@ -1466,13 +1559,14 @@ function drawNPC(x,y,f,role,alpha=1){
   c.save();c.globalAlpha=alpha;c.translate(x,y);
   const hSc=role==='linda'?0.93:(role==='child'?0.68:1.05);
   const bSc=role==='linda'?0.92:(role==='child'?0.72:0.98);
-  c.scale(f*bSc,hSc);const fl=1.2+Math.sin(frm*0.09)*1.1;
+  c.scale(f*bSc,hSc);const fl=1.2+Math.sin(frm*0.09)*1.1,br=Math.sin(frm*STANCE_PRESETS.civilian.bFreq)*STANCE_PRESETS.civilian.bY;
   if(role==='linda'){
-    const by=-58;
-    drawJointedLimb(-3,by+24,-4,by+40,-5,-3.5,5.8,4.4,3.4,'#fed7aa',0);
-    drawJointedLimb(3,by+24,4,by+40,5,-3.5,5.8,4.4,3.4,'#fed7aa',0);
-    drawKungFuShoe(-8,-5.5,10,4.8,'#f59e0b','#78350f');drawKungFuShoe(1,-5.5,10,4.8,'#f59e0b','#78350f');
-    drawJointedLimb(-5,by+4,-9,by+14,-6,by+22,4.8,3.8,3.0,'#fed7aa',0);
+    const by=-58+br;
+    drawJointedLimb(-3,by+24,-3.5,by+40,-4,-3.5,5.8,4.4,3.4,'#fed7aa',0);
+    drawJointedLimb(3,by+24,3.5,by+40,4,-3.5,5.8,4.4,3.4,'#fed7aa',0);
+    drawKungFuShoe(-7,-5.5,10,4.8,'#f59e0b','#78350f');drawKungFuShoe(0,-5.5,10,4.8,'#f59e0b','#78350f');
+    drawJointedLimb(-6,by+4,-8,by+14,-6,by+25,4.8,3.8,3.0,'#fed7aa',0);
+    drawHand(-6,by+25,'relaxed','#fed7aa',3.0);
     c.fillStyle='#fef3c7';c.strokeStyle='#020617';c.lineWidth=2.0;c.lineJoin='round';
     c.beginPath();c.moveTo(-7.5,by+2);c.quadraticCurveTo(0,by-1,7.5,by+2);c.lineTo(15,-6);c.quadraticCurveTo(0,-3,-16-fl*0.4,-6);c.closePath();
     c.fill();c.stroke();
@@ -1484,12 +1578,15 @@ function drawNPC(x,y,f,role,alpha=1){
     drawHairProfile(0,by-10,5.8,6.7,'lindaBob','#eab308',{flutter:fl});
     drawCartoonEye(2.5,by-11,true);
     c.strokeStyle='#b91c1c';c.lineWidth=1.4;c.beginPath();c.arc(2.5,by-6.5,2.2,0.1,Math.PI*0.8);c.stroke();
-    drawJointedLimb(5,by+4,9,by+14,6,by+22,4.8,3.8,3.0,'#fed7aa',0);
+    drawJointedLimb(6,by+4,8,by+14,6,by+25,4.8,3.8,3.0,'#fed7aa',0);
+    drawHand(6,by+25,'relaxed','#fed7aa',3.0);
   }else if(role==='child'){
-    const by=-48;
+    const by=-48+br;
     drawJointedLimb(-3.5,by+22,-3.5,by+34,-4,-3.5,6,4.8,3.6,'#fed7aa',0);
     drawJointedLimb(3.5,by+22,3.5,by+34,4,-3.5,6,4.8,3.6,'#fed7aa',0);
     drawKungFuShoe(-8,-5.5,10,5,'#f8fafc','#0f172a');drawKungFuShoe(0,-5.5,10,5,'#f8fafc','#0f172a');
+    drawJointedLimb(-6,by+4,-8,by+12,-6,by+21,4.8,3.8,3.0,'#fed7aa',0);
+    drawHand(-6,by+21,'relaxed','#fed7aa',3.0);
     drawMartialTorso(0,by+13,8,7.6,13,'#2563eb',{kid:1});
     drawMartialTorso(0,by,9.2,7.2,14,'#f8fafc',{kid:1});
     c.fillStyle='#3b82f6';c.fillRect(-7.5,by+3.5,15,2.8);c.fillRect(-7.2,by+8.5,14.4,2.8);
@@ -1497,20 +1594,23 @@ function drawNPC(x,y,f,role,alpha=1){
     drawSideHead(0,by-10,7.2,8,'#fed7aa','#f1b17e','round');
     drawHairProfile(0,by-10,7.2,8,'childBob','#78350f');
     drawCartoonEye(2.8,by-11);
-    drawJointedLimb(6,by+3,9,by+11,7,by+17,5,4,3.2,'#fed7aa',0);
+    drawJointedLimb(6,by+4,11,by+9,9,by+1,5,3.8,3.2,'#fed7aa',0);
+    drawHand(9,by,'fist','#fed7aa',3.4);
   }else{
-    const by=-66;
+    const by=-66+br;
     drawJointedLimb(-3.5,by+26,-3.5,by+45,-4,-3.5,8.2,6.4,4.2,'#0f172a');
     drawJointedLimb(3.5,by+26,3.5,by+45,4,-3.5,8.2,6.4,4.2,'#0f172a');
     drawKungFuShoe(-8,-5.5,11,5.2,'#0f172a','#020617');drawKungFuShoe(0,-5.5,11,5.2,'#0f172a','#020617');
-    drawJointedLimb(-7,by+4,-11,by+15,-6,by+24,6.4,4.8,3.6,'#1e293b');
+    drawJointedLimb(-7,by+4,-9,by+18,-7,by+32,6.4,4.8,3.6,'#1e293b');
+    drawHand(-7,by+33,'relaxed','#fed7aa',3.4);
     drawMartialTorso(0,by,11.6,7.2,34,'#1e293b',{vneck:1,skin:'#334155'});
     drawFlowRibbon(-8,by+31,8+fl*1.2,3.4,'#1e293b',1,-1);
     drawNeck(0,by-5.5,6.2,6.0,'#fed7aa','#f1b17e');
     drawSideHead(0,by-10.5,6.2,7.2,'#fed7aa','#f1b17e','sharp');
     drawHairProfile(0,by-10.5,6.2,7.2,'brandonLong','#090d16',{flutter:fl});
     drawCartoonEye(2.8,by-11.5);
-    drawJointedLimb(7,by+4,11,by+15,6,by+24,6.4,4.8,3.6,'#1e293b');
+    drawJointedLimb(7,by+4,9,by+18,7,by+32,6.4,4.8,3.6,'#1e293b');
+    drawHand(7,by+33,'relaxed','#fed7aa',3.4);
   }
   c.restore();
 }
