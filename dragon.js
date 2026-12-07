@@ -1628,6 +1628,24 @@ function getStanceMotion(sp,mv,active){
   const damp=mv?0.35:1,s=Math.sin(frm*sp.bFreq),c0=Math.cos(frm*sp.bFreq*0.5);
   return {bx:c0*sp.bX*damp,byOff:sp.drop+s*sp.bY*damp,lean:sp.lean};
 }
+function getWalkLegPose(phase,baseHipY,stride=12){
+  const walkBounce=-Math.abs(Math.sin(phase))*2.6,hipY=baseHipY+walkBounce;
+  const calcLeg=a=>{
+    const fx=-Math.cos(a)*stride,sw=Math.max(0,Math.sin(a)),lift=sw*7.2;
+    const fy=-3.2-lift,kx=fx*0.55+3.5+sw*4.5,ky=hipY+21.5-sw*6.0;
+    const pitch=sw>0?Math.max(-0.22,Math.min(0.20,Math.cos(a)*0.24*Math.sqrt(sw))):0;
+    return {fx,fy,kx,ky,lift,pitch};
+  };
+  return {hipY,walkBounce,back:calcLeg(phase+Math.PI),front:calcLeg(phase)};
+}
+function drawWalkShoe(fx,fy,pitch,w0=12,h0=4.8,col='#0f172a',sole='#0f172a',stripeCol=null){
+  if(!pitch){drawKungFuShoe(fx-4,fy-1.8,w0,h0,col,sole,stripeCol);return;}
+  c.save();c.translate(fx,fy);c.rotate(pitch);drawKungFuShoe(-4,-1.8,w0,h0,col,sole,stripeCol);c.restore();
+}
+function drawWalkBareFoot(fx,fy,pitch,skin='#8d5524',shade='#6b3e18'){
+  if(!pitch){drawBareFoot(fx-1,fy,skin,shade);return;}
+  c.save();c.translate(fx,fy+1.5);c.rotate(pitch);drawBareFoot(-1,-1.5,skin,shade);c.restore();
+}
 function drawNeck(cx,topY,h=5.5,w=5.2,skin='#fed7aa',shade='#f1b17e'){
   const hw=w*0.5;
   c.fillStyle=skin;
@@ -2077,9 +2095,10 @@ function drawHero(x,y,w,h,f,at,cr,mv,parryTm,ultTm,alpha=1,counterTm=0,dashTm=0,
   const sw=mv?Math.sin(frm*.35)*10:0,sp=STANCE_PRESETS.jkd,isP=at==='p',isK=at==='k',isHurt=!!(stateObj&&stateObj.hurtTm>0),isSlip=(parryTm>0&&!!(stateObj&&stateObj.slipMode));
   const isCtrAnim=!!(stateObj&&stateObj.isCounterAnim),isCtrP=isP&&isCtrAnim,isCtrK=isK&&isCtrAnim;
   const isFlyLand=!cr&&!at&&!parryTm&&!isHurt&&!!(stateObj&&stateObj.flyLandLag>0),wArm=mv?Math.sin(frm*0.35):0;
-  const stIdle=!cr&&!at&&!parryTm&&!isHurt&&!isFlyLand,mot=getStanceMotion(sp,mv,!stIdle);
+  const stIdle=!cr&&!at&&!parryTm&&!isHurt&&!isFlyLand,isWalk=!!(mv&&stIdle),mot=getStanceMotion(sp,mv,!stIdle);
   const hurtHigh=isHurt&&stateObj.hurtZone==='high',hurtMid=isHurt&&stateObj.hurtZone!=='high';
-  const by=cr?-48:(isFlyLand?-52:(isSlip?-55:(parryTm>0?-61:(isCtrP?-63:(isCtrK?-68:-72))))),hipY=by+28+mot.byOff;
+  const by=cr?-48:(isFlyLand?-52:(isSlip?-55:(parryTm>0?-61:(isCtrP?-63:(isCtrK?-68:-72)))));
+  const wp=isWalk?getWalkLegPose(frm*0.35,by+28+mot.byOff,13):null,hipY=isWalk?wp.hipY:(by+28+mot.byOff);
   const bodyX=mot.bx+(isHurt?(hurtMid?-6:-3):(isFlyLand?2:(isSlip?-5:(parryTm>0?2:(isCtrP?14:(isP?8:(isCtrK?-12:(isK?-5:0))))))));
   const bodyLean=mot.lean+(isHurt?(hurtMid?0.36:-0.20):(isFlyLand?0.26:(isSlip?0.36:(parryTm>0?0.08:(isCtrP?0.28:(isP?0.18:(isCtrK?-0.56:(isK?-0.22:0))))))));
   const parryFrac=parryTm>0?Math.min(1,parryTm/Math.max(1,DIFFS[diffIdx].parryWin)):0;
@@ -2091,33 +2110,40 @@ function drawHero(x,y,w,h,f,at,cr,mv,parryTm,ultTm,alpha=1,counterTm=0,dashTm=0,
       c.restore();
     });
   }
-  const bfX=isFlyLand?-15:(parryTm>0?(isSlip?-15:-20):(isCtrP?-27:(isP?-20:(isCtrK?-11:(isK?-9:(stIdle?sp.bfx:-5)-sw)))));
-  const bkX=isFlyLand?-12:(parryTm>0?(isSlip?-11:-15):(isCtrP?-15:(isP?-11:(isCtrK?-8:(isK?-6:(stIdle?sp.bkx:-3.5)-sw*0.45)))));
-  drawJointedLimb(bodyX-3.5,hipY,bkX,(cr||isFlyLand)?by+36:hipY+22,bfX,(isP||isCtrP)?-4.5:-3.2,8.4,6.2,4.0,'#eab308');
-  if(isP||isCtrP){c.save();c.translate(bfX+1,-3.6);c.rotate(0.38);drawKungFuShoe(-4,-3.2,12,4.6,'#eab308','#0f172a','#0f172a');c.restore();}
-  else drawKungFuShoe(bfX-4,-5.0,12,4.8,'#eab308','#0f172a','#0f172a');
-  if(isCtrK){
-    drawJointedLimb(bodyX+3.5,hipY,29,hipY-10,57,hipY-14,8.6,6.4,4.2,'#eab308');
-    c.save();c.translate(57,hipY-14);c.rotate(-0.08);drawKungFuShoe(-4,-3.5,13,5.2,'#eab308','#0f172a','#0f172a');c.restore();
-    c.save();c.strokeStyle='rgba(255,255,255,0.88)';c.lineWidth=2.4;c.lineCap='round';
-    c.beginPath();c.moveTo(30,hipY-18);c.lineTo(52,hipY-18);c.stroke();
-    c.strokeStyle='rgba(250,204,21,0.75)';c.lineWidth=3.0;
-    c.beginPath();c.moveTo(22,hipY-10);c.lineTo(48,hipY-11);c.stroke();
-    c.restore();
-  }else if(isK){
-    drawJointedLimb(bodyX+3.5,hipY,22,hipY-7,42,hipY-15,8.4,6.4,4.2,'#eab308');
-    c.save();c.translate(42,hipY-15);c.rotate(-0.25);drawKungFuShoe(-4,-3.5,13,5.2,'#eab308','#0f172a','#0f172a');c.restore();
-  }else if(isCtrP){
-    drawJointedLimb(bodyX+3.5,hipY,24,hipY+12,27,-3.2,8.4,6.2,4.0,'#eab308');
-    drawKungFuShoe(23,-5.0,12,4.8,'#eab308','#0f172a','#0f172a');
-  }else if(isP){
-    drawJointedLimb(bodyX+3.5,hipY,19,hipY+11,22,-3.2,8.4,6.2,4.0,'#eab308');
-    drawKungFuShoe(18,-5.0,12,4.8,'#eab308','#0f172a','#0f172a');
+  if(isWalk){
+    drawJointedLimb(bodyX-3.5,hipY,wp.back.kx,wp.back.ky,wp.back.fx,wp.back.fy,8.4,6.2,4.0,'#eab308');
+    drawWalkShoe(wp.back.fx,wp.back.fy,wp.back.pitch,12,4.8,'#eab308','#0f172a','#0f172a');
+    drawJointedLimb(bodyX+3.5,hipY,wp.front.kx,wp.front.ky,wp.front.fx,wp.front.fy,8.4,6.2,4.0,'#eab308');
+    drawWalkShoe(wp.front.fx,wp.front.fy,wp.front.pitch,12,4.8,'#eab308','#0f172a','#0f172a');
   }else{
-    const ffX=isFlyLand?16:(parryTm>0?(isSlip?15:20):(stIdle?sp.ffx:5)+sw);
-    const fkX=isFlyLand?13:(parryTm>0?(isSlip?11:15):(stIdle?sp.fkx:4)+sw*0.45);
-    drawJointedLimb(bodyX+3.5,hipY,fkX,(cr||isFlyLand)?by+36:hipY+22,ffX,-3.2,8.4,6.2,4.0,'#eab308');
-    drawKungFuShoe(ffX-4,-5.0,12,4.8,'#eab308','#0f172a','#0f172a');
+    const bfX=isFlyLand?-15:(parryTm>0?(isSlip?-15:-20):(isCtrP?-27:(isP?-20:(isCtrK?-11:(isK?-9:(stIdle?sp.bfx:-5)-sw)))));
+    const bkX=isFlyLand?-12:(parryTm>0?(isSlip?-11:-15):(isCtrP?-15:(isP?-11:(isCtrK?-8:(isK?-6:(stIdle?sp.bkx:-3.5)-sw*0.45)))));
+    drawJointedLimb(bodyX-3.5,hipY,bkX,(cr||isFlyLand)?by+36:hipY+22,bfX,(isP||isCtrP)?-4.5:-3.2,8.4,6.2,4.0,'#eab308');
+    if(isP||isCtrP){c.save();c.translate(bfX+1,-3.6);c.rotate(0.38);drawKungFuShoe(-4,-3.2,12,4.6,'#eab308','#0f172a','#0f172a');c.restore();}
+    else drawKungFuShoe(bfX-4,-5.0,12,4.8,'#eab308','#0f172a','#0f172a');
+    if(isCtrK){
+      drawJointedLimb(bodyX+3.5,hipY,29,hipY-10,57,hipY-14,8.6,6.4,4.2,'#eab308');
+      c.save();c.translate(57,hipY-14);c.rotate(-0.08);drawKungFuShoe(-4,-3.5,13,5.2,'#eab308','#0f172a','#0f172a');c.restore();
+      c.save();c.strokeStyle='rgba(255,255,255,0.88)';c.lineWidth=2.4;c.lineCap='round';
+      c.beginPath();c.moveTo(30,hipY-18);c.lineTo(52,hipY-18);c.stroke();
+      c.strokeStyle='rgba(250,204,21,0.75)';c.lineWidth=3.0;
+      c.beginPath();c.moveTo(22,hipY-10);c.lineTo(48,hipY-11);c.stroke();
+      c.restore();
+    }else if(isK){
+      drawJointedLimb(bodyX+3.5,hipY,22,hipY-7,42,hipY-15,8.4,6.4,4.2,'#eab308');
+      c.save();c.translate(42,hipY-15);c.rotate(-0.25);drawKungFuShoe(-4,-3.5,13,5.2,'#eab308','#0f172a','#0f172a');c.restore();
+    }else if(isCtrP){
+      drawJointedLimb(bodyX+3.5,hipY,24,hipY+12,27,-3.2,8.4,6.2,4.0,'#eab308');
+      drawKungFuShoe(23,-5.0,12,4.8,'#eab308','#0f172a','#0f172a');
+    }else if(isP){
+      drawJointedLimb(bodyX+3.5,hipY,19,hipY+11,22,-3.2,8.4,6.2,4.0,'#eab308');
+      drawKungFuShoe(18,-5.0,12,4.8,'#eab308','#0f172a','#0f172a');
+    }else{
+      const ffX=isFlyLand?16:(parryTm>0?(isSlip?15:20):(stIdle?sp.ffx:5)+sw);
+      const fkX=isFlyLand?13:(parryTm>0?(isSlip?11:15):(stIdle?sp.fkx:4)+sw*0.45);
+      drawJointedLimb(bodyX+3.5,hipY,fkX,(cr||isFlyLand)?by+36:hipY+22,ffX,-3.2,8.4,6.2,4.0,'#eab308');
+      drawKungFuShoe(ffX-4,-5.0,12,4.8,'#eab308','#0f172a','#0f172a');
+    }
   }
   c.save();c.translate(bodyX,hipY);if(bodyLean)c.rotate(bodyLean);
   const uBy=-27,fa=sp.fa,ba=sp.ba;
@@ -2280,9 +2306,11 @@ function drawStyledBoss(b,cfg){
   const isWindup=!b.kdState&&b.at>6&&b.stun<=0&&!b.dying,isStrike=!b.kdState&&b.at>0&&b.at<=6;
   const isCounterStance=!b.kdState&&!b.dying&&(b.counterStanceTm||0)>0,isUnblockWind=isWindup&&b.atkKind==='unblockable',isSigRec=!b.kdState&&!b.dying&&!isWindup&&!isStrike&&(b.sigRecoverTm||0)>0;
   const isAct=isWindup||isStrike||isHurt||isKD||isRise||b.stun>0||b.dying>0||isCounterStance||isSigRec;
+  const isWalk=!!(b.mv&&!isAct),wSw=isWalk?Math.sin(frm*0.30):0;
   const isKickStrike=cfg.kick&&isStrike,isKickWind=cfg.kick&&isWindup,isPunchStrike=isStrike&&!cfg.kick;
   const sp=STANCE_PRESETS[cfg.stance||'power']||STANCE_PRESETS.power,mot=getStanceMotion(sp,b.mv,isAct),rp=isRise?getRisePose(b,by+28,-27):null;
-  const lw=cfg.thick||8.4,fl=(b.mv||b.at>0)?2.4+Math.sin(frm*0.28)*1.1:0.6,hipY=isRise?rp.hipY:(by+28+mot.byOff);
+  const isWalk=!!(b.mv&&!isAct),wSw=isWalk?Math.sin(frm*0.30):0,wp=isWalk?getWalkLegPose(frm*0.30,by+28+mot.byOff,11.5):null;
+  const lw=cfg.thick||8.4,fl=(b.mv||b.at>0)?2.4+Math.sin(frm*0.28)*1.1:0.6,hipY=isRise?rp.hipY:(isWalk?wp.hipY:(by+28+mot.byOff));
   const bodyX=isRise?rp.bodyX:(mot.bx+(isKD?0:(isHurt?(hurtMid?-6:-3):(isUnblockWind?-6:(isWindup?-4:(isKickStrike?-8:(isPunchStrike?8:0)))))));
   const bodyLean=isRise?rp.bodyLean:(mot.lean+(isKD?(b.kdKind==='dragon'?-0.22:0.08):(isHurt?(hurtMid?0.36:-0.20):(isUnblockWind?-0.24:(isWindup?-0.10:(isKickStrike?-0.38:(isPunchStrike?0.18:0)))))));
   const bfX=isRise?rp.bfX:(isKD?-11:(isPunchStrike?-20:(isKickStrike?-10:(isAct?-5:sp.bfx)-sw)));
@@ -2293,6 +2321,13 @@ function drawStyledBoss(b,cfg){
     drawFoot(rp.bfX-4,-5.0,12,4.8);
     drawJointedLimb(bodyX+3.5,hipY,rp.fkX,rp.fkY,rp.ffX,rp.ffY,lw,lw*0.74,4.2,cfg.pants);
     drawFoot(rp.ffX-4,-5.0,12,4.8);
+  }else if(isWalk){
+    drawJointedLimb(bodyX-3.5,hipY,wp.back.kx,wp.back.ky,wp.back.fx,wp.back.fy,lw,lw*0.74,4.2,cfg.pants);
+    if(cfg.barefoot)drawWalkBareFoot(wp.back.fx,wp.back.fy,wp.back.pitch,skin,shade);
+    else drawWalkShoe(wp.back.fx,wp.back.fy,wp.back.pitch,12,4.8,cfg.shoe||'#0f172a','#0f172a');
+    drawJointedLimb(bodyX+3.5,hipY,wp.front.kx,wp.front.ky,wp.front.fx,wp.front.fy,lw,lw*0.74,4.2,cfg.pants);
+    if(cfg.barefoot)drawWalkBareFoot(wp.front.fx,wp.front.fy,wp.front.pitch,skin,shade);
+    else drawWalkShoe(wp.front.fx,wp.front.fy,wp.front.pitch,12,4.8,cfg.shoe||'#0f172a','#0f172a');
   }else{
     drawJointedLimb(bodyX-3.5,hipY,bkX,hipY+22,bfX,isPunchStrike?-4.5:-3.2,lw,lw*0.74,4.2,cfg.pants);
     if(isPunchStrike){c.save();c.translate(bfX+1,-3.6);c.rotate(0.38);drawFoot(-4,-3.2,12,4.6);c.restore();}
@@ -2315,9 +2350,10 @@ function drawStyledBoss(b,cfg){
     }
   }
   if(cfg.hakama){
+    const hBot=isWalk?by+56:(isRise?hipY+18:by+64),hSw=isWalk?wSw*3.0:0;
     c.fillStyle=cfg.hakama;
-    c.beginPath();c.moveTo(bodyX-waistW-2,hipY-5);c.lineTo(bodyX+waistW+2,hipY-5);c.lineTo(bodyX+waistW+7,by+66);c.lineTo(bodyX-waistW-7,by+66);c.closePath();c.fill();
-    c.strokeStyle='rgba(255,255,255,0.12)';c.lineWidth=1.3;c.beginPath();c.moveTo(bodyX-2,hipY-1);c.lineTo(bodyX-3,by+62);c.moveTo(bodyX+3,hipY-1);c.lineTo(bodyX+4,by+62);c.stroke();
+    c.beginPath();c.moveTo(bodyX-waistW-2,hipY-5);c.lineTo(bodyX+waistW+2,hipY-5);c.lineTo(bodyX+waistW+7+hSw,hBot);c.lineTo(bodyX-waistW-7-hSw,hBot);c.closePath();c.fill();
+    c.strokeStyle='rgba(255,255,255,0.12)';c.lineWidth=1.3;c.beginPath();c.moveTo(bodyX-2,hipY-1);c.lineTo(bodyX-3-hSw*0.5,hBot-4);c.moveTo(bodyX+3,hipY-1);c.lineTo(bodyX+4+hSw*0.5,hBot-4);c.stroke();
   }
   c.save();c.translate(bodyX,hipY);if(bodyLean)c.rotate(bodyLean);
   const uBy=-27,armCol=cfg.arm||cfg.top,fa=sp.fa,ba=sp.ba;
@@ -2346,8 +2382,8 @@ function drawStyledBoss(b,cfg){
     drawJointedLimb(-6,uBy+5,-3,uBy+15,5,uBy+14,6.0,4.6,3.5,armCol,1,cuff,sSlv);
     drawFist(6,uBy+14,3.6,skin);
   }else if(!isAct){
-    drawJointedLimb(-7,uBy+4,-7+ba[0],uBy+4+ba[1],-7+ba[2],uBy+4+ba[3],6.0,4.6,3.5,armCol,1,cuff,sSlv);
-    drawHand(-7+ba[2],uBy+4+ba[3],ba[4],skin,3.4,ba[5]);
+    drawJointedLimb(-7,uBy+4,-7+ba[0]-wSw*2.2,uBy+4+ba[1]+wSw*1.2,-7+ba[2]-wSw*3.0,uBy+4+ba[3]-wSw*1.4,6.0,4.6,3.5,armCol,1,cuff,sSlv);
+    drawHand(-7+ba[2]-wSw*3.0,uBy+4+ba[3]-wSw*1.4,ba[4],skin,3.4,ba[5]);
   }else{
     drawJointedLimb(-7,uBy+4,-13,uBy+14,-7,uBy+21,6.0,4.6,3.5,armCol,1,cuff,sSlv);
     drawFist(-6,uBy+21,3.4,skin);
@@ -2378,7 +2414,7 @@ function drawStyledBoss(b,cfg){
   if(cfg.beard){c.fillStyle=hairCol;c.fillRect(-1.5,uBy-7.0,6.8,4.2);}
   if(cfg.fullBeard){c.fillStyle=hairCol;c.beginPath();c.moveTo(-3.2,uBy-7.0);c.quadraticCurveTo(1.2,uBy-1.2,5.6,uBy-4.2);c.lineTo(5.2,uBy-7.5);c.closePath();c.fill();}
   c.restore();
-  const hx=isRise?rp.fhX:(isKickStrike?14:(isStrike?42:(isUnblockWind?-12:(isWindup?-5:(isCounterStance?19:(isAct?17:7+fa[2])))))),hy=isRise?rp.fhY:(isKickStrike?uBy+9:(isUnblockWind?uBy-6:(isWindup?uBy+1:(isCounterStance?uBy-7:(isAct?uBy+3:uBy+4+fa[3])))));
+  const hx=isRise?rp.fhX:(isKickStrike?14:(isStrike?42:(isUnblockWind?-12:(isWindup?-5:(isCounterStance?19:(isAct?17:7+fa[2]+wSw*3.0)))))),hy=isRise?rp.fhY:(isKickStrike?uBy+9:(isUnblockWind?uBy-6:(isWindup?uBy+1:(isCounterStance?uBy-7:(isAct?uBy+3:uBy+4+fa[3]-wSw*1.5)))));
   if(isKD){
     drawJointedLimb(7,uBy+4,12,uBy+12,17,uBy+18,cfg.armW||6.8,5.0,3.8,armCol,1,cuff,sSlv);
     drawHand(17,uBy+18,'open',skin,3.5,0.8);
@@ -2401,7 +2437,7 @@ function drawStyledBoss(b,cfg){
     drawJointedLimb(7,uBy+4,12,uBy+11,14,uBy+2,cfg.armW||6.8,5.0,3.8,armCol,1,cuff,sSlv);
     drawFist(14,uBy+1,3.6,skin);
   }else if(!isAct){
-    drawJointedLimb(7,uBy+4,7+fa[0],uBy+4+fa[1],hx,hy,cfg.armW||6.8,5.0,3.8,armCol,1,cuff,sSlv);
+    drawJointedLimb(7,uBy+4,7+fa[0]+wSw*2.0,uBy+4+fa[1]+Math.abs(wSw)*1.0,hx,hy,cfg.armW||6.8,5.0,3.8,armCol,1,cuff,sSlv);
     drawHand(hx,hy,fa[4],skin,3.8,fa[5]);
   }else{
     drawJointedLimb(7,uBy+4,(7+hx)*0.5,(uBy+4+hy)*0.5+(isStrike?0:4),hx,hy,cfg.armW||6.8,5.0,3.8,armCol,1,cuff,sSlv);
@@ -2494,6 +2530,7 @@ function drawBoss(b){
   const isWindup=!b.kdState&&b.at>6&&b.stun<=0&&!b.dying,isStrike=!b.kdState&&b.at>0&&b.at<=6;
   const isCounterStance=!b.kdState&&!b.dying&&(b.counterStanceTm||0)>0,isUnblockWind=isWindup&&b.atkKind==='unblockable',isSigRec=!b.kdState&&!b.dying&&!isWindup&&!isStrike&&(b.sigRecoverTm||0)>0;
   const isAct=isWindup||isStrike||isHurt||isKD||isRise||b.stun>0||b.dying>0||isCounterStance||isSigRec;
+  const isWalk=!!(b.mv&&!isAct),wSw=isWalk?Math.sin(frm*0.30):0;
   if(b.atkKind==='dashAtk'&&isWindup){c.translate(-3,5);c.scale(1.06,0.88);}
   else if(isUnblockWind){
     const prog=Math.max(0,Math.min(1,1-(b.at-6)/Math.max(1,(b.atMax||44)-6))),rCrack=34-prog*16;
@@ -2516,7 +2553,7 @@ function drawBoss(b){
   }
 
   if(b.type==='kareem'){
-    const sp=STANCE_PRESETS.reach_kareem,mot=getStanceMotion(sp,b.mv,isAct),rp=isRise?getRisePose(b,by+29,-28):null,hipY=isRise?rp.hipY:(by+29+mot.byOff);
+    const sp=STANCE_PRESETS.reach_kareem,mot=getStanceMotion(sp,b.mv,isAct),rp=isRise?getRisePose(b,by+29,-28):null,wp=isWalk?getWalkLegPose(frm*0.30,by+29+mot.byOff,12):null,hipY=isRise?rp.hipY:(isWalk?wp.hipY:(by+29+mot.byOff));
     const bodyX=isRise?rp.bodyX:(mot.bx+(isKD?0:(isHurt?(hurtMid?-6:-3):(isWindup?-4:(isStrike?-8:0)))));
     const bodyLean=isRise?rp.bodyLean:(mot.lean+(isKD?(b.kdKind==='dragon'?-0.22:0.08):(isHurt?(hurtMid?0.36:-0.20):(isWindup?-0.10:(isStrike?-0.38:0)))));
     const bfX=isRise?rp.bfX:(isKD?-11:(isStrike?-10:(isAct?-6:sp.bfx)-sw)),bkX=isRise?rp.bkX:(isKD?-7:(isStrike?-8:(isAct?-4.5:sp.bkx)-sw*0.45));
@@ -2525,6 +2562,11 @@ function drawBoss(b){
       drawBareFoot(rp.bfX-1,-3.2,'#8d5524','#6b3e18');
       drawJointedLimb(bodyX+3.5,hipY,rp.fkX,rp.fkY,rp.ffX,rp.ffY,6.6,4.8,3.4,'#78350f');
       drawBareFoot(rp.ffX-1,-3.2,'#8d5524','#6b3e18');
+    }else if(isWalk){
+      drawJointedLimb(bodyX-3.5,hipY,wp.back.kx,wp.back.ky,wp.back.fx,wp.back.fy,6.6,4.8,3.4,'#78350f');
+      drawWalkBareFoot(wp.back.fx,wp.back.fy,wp.back.pitch,'#8d5524','#6b3e18');
+      drawJointedLimb(bodyX+3.5,hipY,wp.front.kx,wp.front.ky,wp.front.fx,wp.front.fy,6.6,4.8,3.4,'#78350f');
+      drawWalkBareFoot(wp.front.fx,wp.front.fy,wp.front.pitch,'#8d5524','#6b3e18');
     }else{
       drawJointedLimb(bodyX-3.5,hipY,bkX,hipY+22,bfX,-3.2,6.6,4.8,3.4,'#78350f');
       drawBareFoot(bfX-1,-3.2,'#8d5524','#6b3e18');
@@ -2557,8 +2599,8 @@ function drawBoss(b){
       drawJointedLimb(-7,uBy+4,1,uBy+13,6,uBy+5,5.2,4.0,3.0,'#8d5524');
       drawFist(6,uBy+4,3.4,'#8d5524');
     }else if(!isAct){
-      drawJointedLimb(-7,uBy+4,-7+ba[0],uBy+4+ba[1],-7+ba[2],uBy+4+ba[3],5.2,4.0,3.0,'#8d5524');
-      drawHand(-7+ba[2],uBy+4+ba[3],ba[4],'#8d5524',3.4,ba[5]);
+      drawJointedLimb(-7,uBy+4,-7+ba[0]-wSw*2.2,uBy+4+ba[1]+wSw*1.2,-7+ba[2]-wSw*3.0,uBy+4+ba[3]-wSw*1.4,5.2,4.0,3.0,'#8d5524');
+      drawHand(-7+ba[2]-wSw*3.0,uBy+4+ba[3]-wSw*1.4,ba[4],'#8d5524',3.4,ba[5]);
     }else{
       drawJointedLimb(-7,uBy+4,-12,uBy+14,-7,uBy+21,5.2,4.0,3.0,'#8d5524');
       drawFist(-7,uBy+21,3.2,'#8d5524');
@@ -2587,8 +2629,8 @@ function drawBoss(b){
       drawJointedLimb(7,uBy+4,12,uBy+11,14,uBy+2,5.8,4.2,3.2,'#8d5524');
       drawFist(14,uBy+1,3.5,'#8d5524');
     }else if(!isAct){
-      drawJointedLimb(7,uBy+4,7+fa[0],uBy+4+fa[1],7+fa[2],uBy+4+fa[3],5.8,4.2,3.2,'#8d5524');
-      drawHand(7+fa[2],uBy+4+fa[3],fa[4],'#8d5524',3.5,fa[5]);
+      drawJointedLimb(7,uBy+4,7+fa[0]+wSw*2.0,uBy+4+fa[1]+Math.abs(wSw)*1.0,7+fa[2]+wSw*3.0,uBy+4+fa[3]-wSw*1.5,5.8,4.2,3.2,'#8d5524');
+      drawHand(7+fa[2]+wSw*3.0,uBy+4+fa[3]-wSw*1.5,fa[4],'#8d5524',3.5,fa[5]);
     }else{
       drawJointedLimb(7,uBy+4,1,uBy+2,-4,uBy,5.8,4.2,3.2,'#8d5524');
       drawFist(-4,uBy,3.6,'#8d5524');
@@ -2596,7 +2638,7 @@ function drawBoss(b){
     c.restore();
     if(isWindup&&b.atkKind!=='unblockable')drawTelegraph(-10,hipY-8,1-(b.at-6)/Math.max(1,(b.atMax||22)-6),b.atkKind,(b.at<=12&&b.at>6)?2:0);
   }else if(b.type==='inosanto'){
-    const sp=STANCE_PRESETS.reach_guard,mot=getStanceMotion(sp,b.mv,isAct),rp=isRise?getRisePose(b,by+28,-27):null,hipY=isRise?rp.hipY:(by+28+mot.byOff);
+    const sp=STANCE_PRESETS.reach_guard,mot=getStanceMotion(sp,b.mv,isAct),rp=isRise?getRisePose(b,by+28,-27):null,wp=isWalk?getWalkLegPose(frm*0.30,by+28+mot.byOff,11.5):null,hipY=isRise?rp.hipY:(isWalk?wp.hipY:(by+28+mot.byOff));
     const bodyX=isRise?rp.bodyX:(mot.bx+(isKD?0:(isHurt?(hurtMid?-6:-3):(isWindup?-4:(isStrike?8:0)))));
     const bodyLean=isRise?rp.bodyLean:(mot.lean+(isKD?(b.kdKind==='dragon'?-0.22:0.08):(isHurt?(hurtMid?0.36:-0.20):(isWindup?-0.10:(isStrike?0.18:0)))));
     const bfX=isRise?rp.bfX:(isKD?-11:(isStrike?-20:(isAct?-5:sp.bfx)-sw)),bkX=isRise?rp.bkX:(isKD?-7:(isStrike?-11:(isAct?-3.5:sp.bkx)-sw*0.45));
@@ -2604,6 +2646,11 @@ function drawBoss(b){
       drawJointedLimb(bodyX-3.5,hipY,rp.bkX,rp.bkY,rp.bfX,rp.bfY,8.2,6.0,4.0,'#111827');
       drawJointedLimb(bodyX+3.5,hipY,rp.fkX,rp.fkY,rp.ffX,rp.ffY,8.2,6.0,4.0,'#111827');
       drawKungFuShoe(rp.bfX-4,-5.0,11,4.8,'#0f172a','#0f172a');drawKungFuShoe(rp.ffX-4,-5.0,11,4.8,'#0f172a','#0f172a');
+    }else if(isWalk){
+      drawJointedLimb(bodyX-3.5,hipY,wp.back.kx,wp.back.ky,wp.back.fx,wp.back.fy,8.2,6.0,4.0,'#111827');
+      drawWalkShoe(wp.back.fx,wp.back.fy,wp.back.pitch,11,4.8,'#0f172a','#0f172a');
+      drawJointedLimb(bodyX+3.5,hipY,wp.front.kx,wp.front.ky,wp.front.fx,wp.front.fy,8.2,6.0,4.0,'#111827');
+      drawWalkShoe(wp.front.fx,wp.front.fy,wp.front.pitch,11,4.8,'#0f172a','#0f172a');
     }else{
       drawJointedLimb(bodyX-3.5,hipY,bkX,hipY+22,bfX,isStrike?-4.5:-3.2,8.2,6.0,4.0,'#111827');
       if(isStrike){
@@ -2625,8 +2672,8 @@ function drawBoss(b){
     }else if(isStrike){
       drawJointedLimb(-6,uBy+5,-3,uBy+15,5,uBy+14,6.0,4.6,3.4,'#111827');drawFist(6,uBy+14,3.6,'#e0ac69');
     }else if(!isAct){
-      drawJointedLimb(-7,uBy+4,-7+ba[0],uBy+4+ba[1],-7+ba[2],uBy+4+ba[3],6.0,4.6,3.4,'#111827');
-      drawFist(-7+ba[2],uBy+4+ba[3],3.6,'#e0ac69');
+      drawJointedLimb(-7,uBy+4,-7+ba[0]-wSw*2.2,uBy+4+ba[1]+wSw*1.2,-7+ba[2]-wSw*3.0,uBy+4+ba[3]-wSw*1.4,6.0,4.6,3.4,'#111827');
+      drawFist(-7+ba[2]-wSw*3.0,uBy+4+ba[3]-wSw*1.4,3.6,'#e0ac69');
     }else{drawJointedLimb(-7,uBy+4,-13,uBy+14,-7,uBy+21,6.0,4.6,3.4,'#111827');drawFist(-7,uBy+21,3.4,'#e0ac69');}
     drawMartialTorso(0,uBy,12.0,6.8,28,'#111827',{giCollar:1});
     drawFrontBelt(0,uBy+21,6.8,'#ef4444');
@@ -2638,7 +2685,7 @@ function drawBoss(b){
     drawCartoonEye(2.6,uBy-10.2);
     c.fillStyle='#0f172a';c.fillRect(1.2,uBy-7.0,4.8,1.8);
     c.restore();
-    const ax=isRise?rp.fhX:(isStrike?38:(isWindup?-5:(isAct?18:7+fa[2]))),ay=isRise?rp.fhY:(isWindup?uBy+1:(isAct?uBy+3:uBy+4+fa[3]));
+    const ax=isRise?rp.fhX:(isStrike?38:(isWindup?-5:(isAct?18:7+fa[2]+wSw*3.0))),ay=isRise?rp.fhY:(isWindup?uBy+1:(isAct?uBy+3:uBy+4+fa[3]-wSw*1.5));
     if(isKD){drawJointedLimb(7,uBy+4,12,uBy+12,17,uBy+18,6.6,4.8,3.8,'#111827');drawHand(17,uBy+18,'open','#e0ac69',3.5,0.8);}
     else if(isRise){
       drawJointedLimb(7,uBy+4,rp.feX,rp.feY,ax,ay,6.6,4.8,3.8,'#111827');
@@ -2654,7 +2701,7 @@ function drawBoss(b){
       if(hurtMid){drawJointedLimb(7,uBy+4,4,uBy+16,0,uBy+20,6.6,4.8,3.8,'#111827');drawFist(0,uBy+20,3.5,'#e0ac69');}
       else{drawJointedLimb(7,uBy+4,12,uBy-3,9,uBy-12,6.6,4.8,3.8,'#111827');drawHand(9,uBy-12,'open','#e0ac69',3.5,-0.5);}
     }else{
-      if(!isAct)drawJointedLimb(7,uBy+4,7+fa[0],uBy+4+fa[1],ax,ay,6.6,4.8,3.8,'#111827');
+      if(!isAct)drawJointedLimb(7,uBy+4,7+fa[0]+wSw*2.0,uBy+4+fa[1]+Math.abs(wSw)*1.0,ax,ay,6.6,4.8,3.8,'#111827');
       else drawJointedLimb(7,uBy+4,(7+ax)*0.5,(uBy+4+ay)*0.5+(isStrike?0:4),ax,ay,6.6,4.8,3.8,'#111827');
       drawFist(ax,ay,3.8,'#e0ac69');
       const ang=isStrike?Math.sin(frm*0.9)*1.4:(isWindup?-2.2:0.9);
