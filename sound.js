@@ -208,6 +208,14 @@
     tone(sfxGain, 'sine', 2780, 2620, t + 0.008, 0.18, 0.16);
   }
 
+  function sfxWarn() {
+    if (!canPlaySfx()) return;
+    var t = ctx.currentTime;
+    tone(sfxGain, 'triangle', 1320, 1980, t, 0.045, 0.28);
+    tone(sfxGain, 'square', 2240, 1760, t + 0.015, 0.065, 0.16, 4200);
+    noise(sfxGain, t, 0.028, 0.18, 'highpass', 3200, 2200);
+  }
+
   function duckBgm(durSec) {
     if (!ctx || !bgmGain || muted) return;
     var dur = durSec || 0.35;
@@ -1137,6 +1145,7 @@
     sfxParry: sfxParry,
     sfxDash: sfxDash,
     sfxDeflect: sfxDeflect,
+    sfxWarn: sfxWarn,
     duckBgm: duckBgm,
     sfxBreak: sfxBreak,
     sfxDragonKick: sfxDragonKick,
