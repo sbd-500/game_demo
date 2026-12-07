@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Way of the Fist">
 <title>The Way of the Fist - SBD 아케이드</title>
-<link rel="stylesheet" href="dragon.css?v=17">
+<link rel="stylesheet" href="dragon.css?v=18">
 </head>
 <body>
 
@@ -19,6 +19,7 @@
       <button class="cb" onclick="location.href='index.html#list'">← 로비</button>
       <button class="cb" style="border-color:#38bdf8;color:#38bdf8" onclick="toggleHelp(true)">📖 조작</button>
       <button class="cb" style="border-color:#fbbf24;color:#fbbf24" onclick="toggleCtrl(true)">⚙️ 조작 설정</button>
+      <button class="cb" style="border-color:#f59e0b;color:#fde047" onclick="startPracticeDojo()">🥋 수련장</button>
       <button class="cb" style="border-color:#4ade80;color:#4ade80" onclick="toggleFullscreen()">⛶ 전체화면</button>
       <button class="cb mute-btn" onclick="toggleMute()">🔊 소리</button>
     </div>
@@ -41,6 +42,17 @@
 
   <div id="gc" class="wrap">
     <canvas id="cv" width="800" height="450"></canvas>
+    <button id="titlePracBtn" class="title-prac-btn hide" onclick="startPracticeDojo()">🥋 자유 수련장</button>
+    <button id="tutSkipBtn" class="tut-skip-btn hide" onclick="triggerDoorBreak(true)">⏭ 바로 출격 (ENTER)</button>
+    <div id="pracBar" class="prac-bar hide">
+      <button class="prac-btn" data-ptype="passive" onclick="setPracticeDummy('passive')">샌드백</button>
+      <button class="prac-btn" data-ptype="rhythm" onclick="setPracticeDummy('rhythm')">패링</button>
+      <button class="prac-btn" data-ptype="weapon" onclick="setPracticeDummy('weapon')">무기</button>
+      <button class="prac-btn" data-ptype="heavy" onclick="setPracticeDummy('heavy')">덩치</button>
+      <button class="prac-btn" data-ptype="speed" onclick="setPracticeDummy('speed')">스피드</button>
+      <button class="prac-btn prac-ki" onclick="fillPracticeKi()">⚡ KI 100%</button>
+      <button class="prac-btn prac-exit" onclick="goTitle()">✕ 나가기</button>
+    </div>
     <button id="fsQuickBtn" class="fs-quick-btn hide" onclick="toggleFullscreen()">⛶ 전체화면</button>
 
     <!-- 전체화면 전용 상단 미니 컨트롤 -->
@@ -150,6 +162,6 @@
 </section>
 
 <script src="sound.js?v=6"></script>
-<script src="dragon.js?v=29"></script>
+<script src="dragon.js?v=30"></script>
 </body>
 </html>
