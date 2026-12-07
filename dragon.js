@@ -2309,7 +2309,7 @@ function drawStyledBoss(b,cfg){
   const isWalk=!!(b.mv&&!isAct),wSw=isWalk?Math.sin(frm*0.30):0;
   const isKickStrike=cfg.kick&&isStrike,isKickWind=cfg.kick&&isWindup,isPunchStrike=isStrike&&!cfg.kick;
   const sp=STANCE_PRESETS[cfg.stance||'power']||STANCE_PRESETS.power,mot=getStanceMotion(sp,b.mv,isAct),rp=isRise?getRisePose(b,by+28,-27):null;
-  const isWalk=!!(b.mv&&!isAct),wSw=isWalk?Math.sin(frm*0.30):0,wp=isWalk?getWalkLegPose(frm*0.30,by+28+mot.byOff,11.5):null;
+  const wp=isWalk?getWalkLegPose(frm*0.30,by+28+mot.byOff,11.5):null;
   const lw=cfg.thick||8.4,fl=(b.mv||b.at>0)?2.4+Math.sin(frm*0.28)*1.1:0.6,hipY=isRise?rp.hipY:(isWalk?wp.hipY:(by+28+mot.byOff));
   const bodyX=isRise?rp.bodyX:(mot.bx+(isKD?0:(isHurt?(hurtMid?-6:-3):(isUnblockWind?-6:(isWindup?-4:(isKickStrike?-8:(isPunchStrike?8:0)))))));
   const bodyLean=isRise?rp.bodyLean:(mot.lean+(isKD?(b.kdKind==='dragon'?-0.22:0.08):(isHurt?(hurtMid?0.36:-0.20):(isUnblockWind?-0.24:(isWindup?-0.10:(isKickStrike?-0.38:(isPunchStrike?0.18:0)))))));
@@ -2749,7 +2749,7 @@ function drawBoss(b){
 function drawMinionWeapon(hx,hy,weaponKind,isWindup,isStrike,isGuard=false,isWarn2=false){
   if(!weaponKind)return;
   c.save();c.translate(hx,hy);
-  const ang=isGuard?(isWarn2?-1.76:-1.48):(isStrike?0.05:(isWindup?-2.05:-0.88));
+  const ang=isGuard?(isWarn2?-1.76:-1.48):(isStrike?0.42:(isWindup?-2.05:-0.88));
   c.rotate(ang);
   if(weaponKind==='plank'){
     c.fillStyle='#b45309';c.fillRect(-3,-2.5,33,5);
@@ -2778,8 +2778,10 @@ function drawMinionWeapon(hx,hy,weaponKind,isWindup,isStrike,isGuard=false,isWar
     c.fillStyle='#fbbf24';c.fillRect(20,-2.1,2.2,4.2);
   }
   if(isStrike){
-    c.strokeStyle='rgba(254,240,138,0.28)';c.lineWidth=4.5;c.lineCap='round';
-    c.beginPath();c.arc(4,0,28,-0.65,0.18);c.stroke();
+    c.strokeStyle='rgba(250,204,21,0.62)';c.lineWidth=5.0;c.lineCap='round';
+    c.beginPath();c.arc(-6,-10,34,-1.55,0.35);c.stroke();
+    c.strokeStyle='rgba(255,255,255,0.88)';c.lineWidth=2.2;
+    c.beginPath();c.arc(-6,-10,34,-1.38,0.28);c.stroke();
   }else if(isGuard){
     c.strokeStyle='rgba(226,232,240,0.45)';c.lineWidth=2.5;c.lineCap='round';
     c.beginPath();c.moveTo(6,-5);c.lineTo(24,-5);c.stroke();
@@ -2867,17 +2869,26 @@ function drawMinion(x,y,w,h,f,act,at,mv,stun,gd,atMax=20,isElite=false,stateObj=
   const col=look.top,armCol=look.arm||col,pantsCol=look.pants;
   const isRise=!!(stateObj&&stateObj.kdState==='rise'),isKD=!!(stateObj&&stateObj.kdState&&!isRise),isHurt=!isKD&&!isRise&&stateObj&&stateObj.hurtTm>0&&!stateObj.dying,hurtHigh=isHurt&&stateObj.hurtZone==='high',hurtMid=isHurt&&stateObj.hurtZone!=='high';
   const isWindup=!isKD&&!isRise&&at>5&&stun<=0,isStrike=!isKD&&!isRise&&at>0&&at<=5,isWepGuard=(mType==='weapon'&&!isKD&&!isRise&&!isHurt&&!(stateObj&&stateObj.dying>0)&&at<=0&&stun<=0),isAct=isWindup||isStrike||isHurt||isKD||isRise||stun>0||gd>0;
-  if(stateObj&&stateObj.chargeActive&&at>=5&&at<=10&&!isKD&&!isRise){
+  const isStun=!isKD&&!isRise&&!isHurt&&stun>0;
+  const isChargeRush=!!(stateObj&&stateObj.chargeActive&&at>=5&&at<=10&&!isKD&&!isRise&&!isHurt&&!isStun);
+  const isStep=!!(stateObj&&(stateObj.stepTm||0)>0&&!isKD&&!isRise&&!isHurt&&!isStun&&!isWindup&&!isStrike);
+  const isStepFwd=isStep&&(stateObj.stepDir===f);
+  const isGuard=!isKD&&!isRise&&!isHurt&&!isStun&&gd>0;
+  const isWepStrike=isStrike&&mType==='weapon';
+  const isWalk=!!(mv&&!isAct&&!isStep);
+  if(isChargeRush){
     c.strokeStyle='rgba(251,191,36,0.72)';c.lineWidth=2.6;c.lineCap='round';
     c.beginPath();c.moveTo(-42,-58);c.lineTo(-14,-58);c.moveTo(-48,-40);c.lineTo(-16,-40);c.moveTo(-38,-22);c.lineTo(-12,-22);c.stroke();
   }
-  const isKickStrike=isStrike&&atkStyle==='kick',isKickWind=isWindup&&atkStyle==='kick',isPunchStrike=isStrike&&!isKickStrike;
+  const isKickStrike=isStrike&&atkStyle==='kick',isKickWind=isWindup&&atkStyle==='kick',isPunchStrike=isStrike&&!isKickStrike&&!isWepStrike;
   const isHeavy=mType==='heavy';
-  const sp=STANCE_PRESETS[look.stance]||STANCE_PRESETS.power,mot=getStanceMotion(sp,mv,isAct),rp=isRise?getRisePose(stateObj,by+27,-26):null,hipY=isRise?rp.hipY:(by+27+mot.byOff);
-  const bodyX=isRise?rp.bodyX:(mot.bx+(isKD?0:(isHurt?(hurtMid?-6:-3):(isWindup?(isHeavy?-7:-4):(isKickStrike?-7:(isPunchStrike?(isHeavy?10:7):0))))));
-  const bodyLean=isRise?rp.bodyLean:(mot.lean+(isKD?(stateObj.kdKind==='dragon'?-0.22:0.08):(isHurt?(hurtMid?0.36:-0.20):(isWindup?(isHeavy?-0.22:-0.09):(isKickStrike?-0.35:(isPunchStrike?(isHeavy?0.24:0.18):0))))));
-  const bfX=isRise?rp.bfX:(isKD?-11:(isPunchStrike?-19:(isKickStrike?-10:(isAct?-5:sp.bfx)-sw)));
-  const bkX=isRise?rp.bkX:(isKD?-7:(isPunchStrike?-11:(isKickStrike?-8:(isAct?-3.5:sp.bkx)-sw*0.45)));
+  const sp=STANCE_PRESETS[look.stance]||STANCE_PRESETS.power,mot=getStanceMotion(sp,mv,isAct||isStep),rp=isRise?getRisePose(stateObj,by+27,-26):null,wp=isWalk?getWalkLegPose(frm*0.35,by+27+mot.byOff,12):null;
+  const stSway=isStun?Math.sin(frm*0.22):0;
+  const hipY=isRise?rp.hipY:(isWalk?wp.hipY:(isChargeRush?by+32:(isStep?(isStepFwd?by+34:by+31):(isGuard?by+31:(isStun?by+32:(by+27+mot.byOff))))));
+  const bodyX=isRise?rp.bodyX:(isChargeRush?8:(isStep?(isStepFwd?4:-4):(isGuard?-2:(isStun?stSway*2.5:(mot.bx+(isKD?0:(isHurt?(hurtMid?-6:-3):(isWindup?(isHeavy?-7:-4):(isKickStrike?-7:((isPunchStrike||isWepStrike)?(isHeavy?10:(isWepStrike?8:7)):0))))))))));
+  const bodyLean=isRise?rp.bodyLean:(isChargeRush?0.36:(isStep?(isStepFwd?0.38:-0.22):(isGuard?0.08:(isStun?0.26+stSway*0.08:(mot.lean+(isKD?(stateObj.kdKind==='dragon'?-0.22:0.08):(isHurt?(hurtMid?0.36:-0.20):(isWindup?(isHeavy?-0.22:-0.09):(isKickStrike?-0.35:(isWepStrike?0.26:(isPunchStrike?(isHeavy?0.24:0.18):0)))))))))));
+  const bfX=isRise?rp.bfX:(isKD?-11:((isPunchStrike||isWepStrike)?-19:(isKickStrike?-10:(isAct?-5:sp.bfx)-sw)));
+  const bkX=isRise?rp.bkX:(isKD?-7:((isPunchStrike||isWepStrike)?-11:(isKickStrike?-8:(isAct?-3.5:sp.bkx)-sw*0.45)));
   const drawFoot=(fx,fy,w0=11,h0=4.6)=>{if(look.barefoot)drawBareFoot(fx+3,fy+1.8,look.skin,look.shade);else drawKungFuShoe(fx,fy,w0,h0,look.shoe,'#0f172a');};
   const lw=ms.lw,armW=ms.armW;
 
@@ -2886,9 +2897,43 @@ function drawMinion(x,y,w,h,f,act,at,mv,stun,gd,atMax=20,isElite=false,stateObj=
     drawFoot(rp.bfX-4,-5.0,11,4.6);
     drawJointedLimb(bodyX+3.5,hipY,rp.fkX,rp.fkY,rp.ffX,rp.ffY,lw,lw*0.73,3.9,pantsCol);
     drawFoot(rp.ffX-4,-5.0,11,4.6);
+  }else if(isWalk){
+    drawJointedLimb(bodyX-3.5,hipY,wp.back.kx,wp.back.ky,wp.back.fx,wp.back.fy,lw,lw*0.73,3.9,pantsCol);
+    if(look.barefoot)drawWalkBareFoot(wp.back.fx,wp.back.fy,wp.back.pitch,look.skin,look.shade);
+    else drawWalkShoe(wp.back.fx,wp.back.fy,wp.back.pitch,11,4.6,look.shoe,'#0f172a');
+    drawJointedLimb(bodyX+3.5,hipY,wp.front.kx,wp.front.ky,wp.front.fx,wp.front.fy,lw,lw*0.73,3.9,pantsCol);
+    if(look.barefoot)drawWalkBareFoot(wp.front.fx,wp.front.fy,wp.front.pitch,look.skin,look.shade);
+    else drawWalkShoe(wp.front.fx,wp.front.fy,wp.front.pitch,11,4.6,look.shoe,'#0f172a');
+  }else if(isChargeRush){
+    drawJointedLimb(bodyX-3.5,hipY,-14,hipY+14,-24,-3.2,lw,lw*0.73,3.9,pantsCol);
+    if(look.barefoot)drawWalkBareFoot(-24,-3.2,0.35,look.skin,look.shade);else drawWalkShoe(-24,-3.2,0.35,11,4.6,look.shoe,'#0f172a');
+    drawJointedLimb(bodyX+3.5,hipY,22,hipY+12,24,-3.2,lw,lw*0.73,3.9,pantsCol);
+    drawFoot(20,-5.0,11,4.6);
+  }else if(isStep){
+    if(isStepFwd){
+      drawJointedLimb(bodyX-3.5,hipY,-16,hipY+12,-25,-5.5,lw,lw*0.73,3.9,pantsCol);
+      if(look.barefoot)drawWalkBareFoot(-25,-5.5,0.22,look.skin,look.shade);else drawWalkShoe(-25,-5.5,0.22,11,4.6,look.shoe,'#0f172a');
+      drawJointedLimb(bodyX+3.5,hipY,17,hipY+11,12,-3.2,lw,lw*0.73,3.9,pantsCol);
+      drawFoot(8,-5.0,11,4.6);
+    }else{
+      drawJointedLimb(bodyX-3.5,hipY,-15,hipY+14,-21,-5.0,lw,lw*0.73,3.9,pantsCol);
+      if(look.barefoot)drawWalkBareFoot(-21,-5.0,0.15,look.skin,look.shade);else drawWalkShoe(-21,-5.0,0.15,11,4.6,look.shoe,'#0f172a');
+      drawJointedLimb(bodyX+3.5,hipY,12,hipY+13,15,-3.2,lw,lw*0.73,3.9,pantsCol);
+      drawFoot(11,-5.0,11,4.6);
+    }
+  }else if(isGuard){
+    drawJointedLimb(bodyX-3.5,hipY,-9,hipY+20,-14,-3.2,lw,lw*0.73,3.9,pantsCol);
+    drawFoot(-18,-5.0,11,4.6);
+    drawJointedLimb(bodyX+3.5,hipY,10,hipY+20,14,-3.2,lw,lw*0.73,3.9,pantsCol);
+    drawFoot(10,-5.0,11,4.6);
+  }else if(isStun){
+    drawJointedLimb(bodyX-3.5,hipY,-7,hipY+19,-10,-3.2,lw,lw*0.73,3.9,pantsCol);
+    drawFoot(-14,-5.0,11,4.6);
+    drawJointedLimb(bodyX+3.5,hipY,9,hipY+19,10,-3.2,lw,lw*0.73,3.9,pantsCol);
+    drawFoot(6,-5.0,11,4.6);
   }else{
-    drawJointedLimb(bodyX-3.5,hipY,bkX,hipY+21,bfX,isPunchStrike?-4.5:-3.2,lw,lw*0.73,3.9,pantsCol);
-    if(isPunchStrike){c.save();c.translate(bfX+1,-3.6);c.rotate(0.38);drawFoot(-4,-3.2,11,4.6);c.restore();}
+    drawJointedLimb(bodyX-3.5,hipY,bkX,hipY+21,bfX,(isPunchStrike||isWepStrike)?-4.5:-3.2,lw,lw*0.73,3.9,pantsCol);
+    if(isPunchStrike||isWepStrike){c.save();c.translate(bfX+1,-3.6);c.rotate(0.38);drawFoot(-4,-3.2,11,4.6);c.restore();}
     else drawFoot(bfX-4,-5.0,11,4.6);
 
     if(isKickStrike){
@@ -2897,7 +2942,7 @@ function drawMinion(x,y,w,h,f,act,at,mv,stun,gd,atMax=20,isElite=false,stateObj=
     }else if(isKickWind){
       drawJointedLimb(bodyX+3.5,hipY,-3,hipY+6,-10,hipY-8,lw,lw*0.73,4.0,pantsCol);
       drawFoot(-14,hipY-13,10.5,4.6);
-    }else if(isPunchStrike){
+    }else if(isPunchStrike||isWepStrike){
       drawJointedLimb(bodyX+3.5,hipY,17,hipY+11,20,-3.2,lw,lw*0.73,3.9,pantsCol);
       drawFoot(16,-5.0,11,4.6);
     }else{
@@ -2908,20 +2953,26 @@ function drawMinion(x,y,w,h,f,act,at,mv,stun,gd,atMax=20,isElite=false,stateObj=
 
   c.save();c.translate(bodyX,hipY);if(bodyLean)c.rotate(bodyLean);
   const uBy=-26,fa=sp.fa,ba=sp.ba;
-  if(isKD){drawJointedLimb(-7,uBy+4,-14,uBy-4,-20,uBy-11,armW*0.9,4.4,3.3,armCol);drawHand(-20,uBy-11,'open',look.skin,3.2,-2.2);}
-  else if(isRise){drawJointedLimb(-7,uBy+4,rp.beX,rp.beY,rp.bhX,rp.bhY,armW*0.9,4.4,3.3,armCol);drawFist(rp.bhX,rp.bhY,3.2,look.skin);}
-  else if(isHurt){
-    if(hurtMid){drawJointedLimb(-7,uBy+4,-2,uBy+15,4,uBy+19,armW*0.9,4.4,3.3,armCol);drawFist(4,uBy+19,3.2,look.skin);}
-    else{drawJointedLimb(-7,uBy+4,-14,uBy-2,-17,uBy-11,armW*0.9,4.4,3.3,armCol);drawHand(-17,uBy-11,'open',look.skin,3.2,-1.8);}
-  }else if(isKickStrike){
-    drawJointedLimb(-7,uBy+4,1,uBy+13,6,uBy+5,armW*0.9,4.4,3.3,armCol);drawFist(6,uBy+4,3.3,look.skin);
-  }else if(isPunchStrike){
-    drawJointedLimb(-6,uBy+5,-3,uBy+15,5,uBy+14,armW*0.9,4.4,3.3,armCol);drawFist(6,uBy+14,3.4,look.skin);
-  }else if(!isAct){
-    drawJointedLimb(-7,uBy+4,-7+ba[0]-wSw*2.0,uBy+4+ba[1]+wSw*1.2,-7+ba[2]-wSw*2.6,uBy+4+ba[3]-wSw*1.2,armW*0.9,4.4,3.3,armCol);
-    drawHand(-7+ba[2]-wSw*2.6,uBy+4+ba[3]-wSw*1.2,ba[4],look.skin,3.2,ba[5]);
-  }else{
-    drawJointedLimb(-7,uBy+4,-12,uBy+13,-7,uBy+19,armW*0.9,4.4,3.3,armCol);drawFist(-6,uBy+19,3.2,look.skin);
+  const rearArmInFront=(isHurt&&hurtMid)||isGuard||(!isAct&&!isStep&&ba[2]>=0);
+  if(!rearArmInFront){
+    if(isKD){drawJointedLimb(-7,uBy+4,-14,uBy-4,-20,uBy-11,armW*0.9,4.4,3.3,armCol);drawHand(-20,uBy-11,'open',look.skin,3.2,-2.2);}
+    else if(isRise){drawJointedLimb(-7,uBy+4,rp.beX,rp.beY,rp.bhX,rp.bhY,armW*0.9,4.4,3.3,armCol);drawFist(rp.bhX,rp.bhY,3.2,look.skin);}
+    else if(isHurt){drawJointedLimb(-7,uBy+4,-14,uBy-2,-17,uBy-11,armW*0.9,4.4,3.3,armCol);drawHand(-17,uBy-11,'open',look.skin,3.2,-1.8);}
+    else if(isStun){drawJointedLimb(-7,uBy+4,-15,uBy+15,-13,uBy+26,armW*0.9,4.4,3.3,armCol);drawHand(-13,uBy+26,'open',look.skin,3.2,1.2);}
+    else if(isChargeRush){drawJointedLimb(-7,uBy+4,-19,uBy+8,-25,uBy+16,armW*0.9,4.4,3.3,armCol);drawFist(-25,uBy+16,3.4,look.skin);}
+    else if(isStep){
+      if(isStepFwd){drawJointedLimb(-7,uBy+4,-19,uBy+10,-26,uBy+17,armW*0.9,4.4,3.3,armCol);drawHand(-26,uBy+17,'open',look.skin,3.2,2.1);}
+      else{drawJointedLimb(-7,uBy+4,-18,uBy+9,-24,uBy+15,armW*0.9,4.4,3.3,armCol);drawHand(-24,uBy+15,'open',look.skin,3.2,-1.9);}
+    }else if(isKickStrike){
+      drawJointedLimb(-7,uBy+4,-16,uBy+11,-21,uBy+19,armW*0.9,4.4,3.3,armCol);drawFist(-21,uBy+19,3.3,look.skin);
+    }else if(isPunchStrike||isWepStrike){
+      drawJointedLimb(-6,uBy+5,-17,uBy+11,-22,uBy+17,armW*0.9,4.4,3.3,armCol);drawFist(-22,uBy+17,3.4,look.skin);
+    }else if(!isAct){
+      drawJointedLimb(-7,uBy+4,-7+ba[0]-wSw*2.0,uBy+4+ba[1]+wSw*1.2,-7+ba[2]-wSw*2.6,uBy+4+ba[3]-wSw*1.2,armW*0.9,4.4,3.3,armCol);
+      drawHand(-7+ba[2]-wSw*2.6,uBy+4+ba[3]-wSw*1.2,ba[4],look.skin,3.2,ba[5]);
+    }else{
+      drawJointedLimb(-7,uBy+4,-15,uBy+13,-14,uBy+20,armW*0.9,4.4,3.3,armCol);drawFist(-14,uBy+20,3.2,look.skin);
+    }
   }
   drawMartialTorso(0,uBy,isElite?ms.shW*1.04:ms.shW,ms.waistW,27,col,{
     skin:look.skin,giCollar:look.giCollar,vneck:look.vneck,openGi:look.openGi,vest:look.vest,tie:look.tie,
@@ -2941,7 +2992,7 @@ function drawMinion(x,y,w,h,f,act,at,mv,stun,gd,atMax=20,isElite=false,stateObj=
   }
 
   c.save();
-  if(hurtHigh){c.translate(-2.5,0);c.rotate(-0.34);}else if(hurtMid){c.translate(1.5,2);c.rotate(0.18);}
+  if(hurtHigh){c.translate(-2.5,0);c.rotate(-0.34);}else if(hurtMid){c.translate(1.5,2);c.rotate(0.18);}else if(isStun){c.translate(2.5,2.5);c.rotate(0.28+stSway*0.08);}
   drawNeck(0,uBy-5,5,4.6,look.skin,look.shade);
   drawSideHead(0,uBy-9,5.0,5.8,look.skin,look.shade,look.jaw);
   drawHairProfile(0,uBy-9,5.0,5.8,look.hairStyle,look.hair,{flutter:isElite?fl:0});
@@ -2971,30 +3022,63 @@ function drawMinion(x,y,w,h,f,act,at,mv,stun,gd,atMax=20,isElite=false,stateObj=
   }
   c.restore();
 
+  if(rearArmInFront){
+    if(isHurt&&hurtMid){
+      drawJointedLimb(-7,uBy+4,-2,uBy+15,4,uBy+19,armW*0.9,4.4,3.3,armCol);drawFist(4,uBy+19,3.2,look.skin);
+    }else if(isGuard){
+      drawJointedLimb(-7,uBy+4,-2,uBy+9,8,uBy-3,armW*0.9,4.4,3.3,armCol);drawFist(9,uBy-4,3.4,look.skin);
+    }else{
+      drawJointedLimb(-7,uBy+4,-7+ba[0]-wSw*2.0,uBy+4+ba[1]+wSw*1.2,-7+ba[2]-wSw*2.6,uBy+4+ba[3]-wSw*1.2,armW*0.9,4.4,3.3,armCol);
+      drawHand(-7+ba[2]-wSw*2.6,uBy+4+ba[3]-wSw*1.2,ba[4],look.skin,3.2,ba[5]);
+    }
+  }
+
   const hx=isKickStrike?13:(isPunchStrike?(isHeavy?44:38):(isWindup?(isHeavy?-12:-7):(isAct?14:7+fa[2])));
   const hy=isKickStrike?uBy+8:(isWindup?(isHeavy?uBy-2:uBy+1):(isAct?uBy+3:uBy+4+fa[3]));
   if(isKD){
     drawJointedLimb(7,uBy+4,12,uBy+12,17,uBy+18,armW,4.6,3.6,armCol);drawHand(17,uBy+18,'open',look.skin,3.4,0.8);
+    drawMinionWeapon(17,uBy+18,weaponKind,false,false,false,false);
   }else if(isRise){
     drawJointedLimb(7,uBy+4,rp.feX,rp.feY,rp.fhX,rp.fhY,armW,4.6,3.6,armCol);
     if(rp.fhType==='open')drawHand(rp.fhX,rp.fhY,'open',look.skin,3.5,rp.fhAng);else drawFist(rp.fhX,rp.fhY,3.6,look.skin);
     drawMinionWeapon(rp.fhX,rp.fhY,weaponKind,false,false,false,false);
   }else if(isHurt){
-    if(hurtMid){drawJointedLimb(7,uBy+4,4,uBy+16,0,uBy+20,armW,4.6,3.6,armCol);drawFist(0,uBy+20,3.4,look.skin);}
-    else{drawJointedLimb(7,uBy+4,12,uBy-3,9,uBy-12,armW,4.6,3.6,armCol);drawHand(9,uBy-12,'open',look.skin,3.4,-0.5);}
-  }else if(gd>0||isWepGuard){
+    if(hurtMid){
+      drawJointedLimb(7,uBy+4,4,uBy+16,0,uBy+20,armW,4.6,3.6,armCol);drawFist(0,uBy+20,3.4,look.skin);
+      drawMinionWeapon(0,uBy+20,weaponKind,false,false,false,false);
+    }else{
+      drawJointedLimb(7,uBy+4,12,uBy-3,9,uBy-12,armW,4.6,3.6,armCol);drawHand(9,uBy-12,'open',look.skin,3.4,-0.5);
+      drawMinionWeapon(9,uBy-12,weaponKind,false,false,false,false);
+    }
+  }else if(isStun){
+    drawJointedLimb(7,uBy+4,12,uBy+15,10,uBy+26,armW,4.6,3.6,armCol);drawHand(10,uBy+26,'open',look.skin,3.4,1.2);
+    drawMinionWeapon(10,uBy+26,weaponKind,false,false,false,false);
+  }else if(isChargeRush){
+    drawJointedLimb(7,uBy+4,20,uBy+6,31,uBy+2,armW,4.6,3.8,armCol);drawFist(32,uBy+2,4.8,look.skin);
+  }else if(isStep){
+    if(isStepFwd){
+      drawJointedLimb(7,uBy+4,-3,uBy+14,-12,uBy+20,armW,4.6,3.6,armCol);drawHand(-12,uBy+20,'open',look.skin,3.4,2.1);
+      drawMinionWeapon(-12,uBy+20,weaponKind,false,false,false,false);
+    }else{
+      drawJointedLimb(7,uBy+4,15,uBy+6,21,uBy-2,armW,4.6,3.6,armCol);drawFist(21,uBy-2,3.5,look.skin);
+      drawMinionWeapon(21,uBy-2,weaponKind,false,false,false,false);
+    }
+  }else if(isGuard||isWepGuard){
     const isWepWarn2=(isWepGuard&&!!(stateObj&&stateObj.guardHits===2));
     const twX=isWepWarn2?((frm%2===0?1:-1)*1.0):0,twY=isWepWarn2?(frm%4<2?0.6:-0.6):0,backPull=isWepWarn2?-2.5:0;
     drawJointedLimb(7,uBy+4,12+backPull*0.6+twX*0.5,uBy-2+twY*0.5,16+backPull+twX,uBy-7+twY,armW,4.6,3.6,armCol);
     drawFist(16+backPull+twX,uBy-8+twY,3.6,look.skin);
     drawMinionWeapon(16+backPull+twX,uBy-8+twY,weaponKind,false,false,true,isWepWarn2);
-    if(gd>0){
+    if(isGuard){
       c.strokeStyle='rgba(96,165,250,0.78)';c.lineWidth=4;c.beginPath();c.arc(8,uBy-2,21,-0.85,0.85);c.stroke();
       c.strokeStyle='#e0f2fe';c.lineWidth=1.8;c.stroke();
     }else{
       c.strokeStyle=isWepWarn2?'rgba(250,204,21,0.88)':'rgba(226,232,240,0.62)';
       c.lineWidth=isWepWarn2?2.8:2.0;c.beginPath();c.arc(8+backPull*0.5+twX,uBy-2+twY,19,-0.78,0.78);c.stroke();
     }
+  }else if(isWepStrike){
+    drawJointedLimb(7,uBy+4,22,uBy+11,35,uBy+16,armW,4.6,3.6,armCol);drawFist(36,uBy+16,3.8,look.skin);
+    drawMinionWeapon(35,uBy+16,weaponKind,false,true,false,false);
   }else if(isKickStrike){
     drawJointedLimb(7,uBy+4,11,uBy+11,13,uBy+2,armW,4.6,3.6,armCol);drawFist(13,uBy+1,3.5,look.skin);
   }else if(!isAct){
@@ -3007,22 +3091,23 @@ function drawMinion(x,y,w,h,f,act,at,mv,stun,gd,atMax=20,isElite=false,stateObj=
     drawJointedLimb(7,uBy+4,(7+hx)*0.5,(uBy+4+hy)*0.5+(isStrike?0:3),hx,hy,armW,4.6,3.6,armCol);
     drawFist(fx,hy,isHeavy?4.6:3.8,look.skin);
     drawMinionWeapon(fx,hy,weaponKind,isWindup,isStrike);
-    if(isWindup){
-      const prog=1-(at-5)/Math.max(1,(atMax||20)-5);
-      const tKind=isHeavy?'heavy':(weaponKind?'long':'normal');
-      const tx=isKickWind?-10:fx,ty=isKickWind?hipY-6:hipY+hy;
-      const isBackAmbush=(f===p.f),isStrongWarn=(isElite||mType!=='standard'||isBackAmbush);
-      const wMode=(at<=11&&at>5)?(isStrongWarn?2:1):0;
-      if(!isStrongWarn&&wMode===0){c.restore();c.restore();return;}
-      if(isHeavy){
-        c.strokeStyle='rgba(254,240,138,0.65)';c.lineWidth=1.8;
-        for(let g=0;g<4;g++){
-          const ga=g*1.57+frm*0.2;
-          c.beginPath();c.moveTo(fx+Math.cos(ga)*5,hy+Math.sin(ga)*5);c.lineTo(fx+Math.cos(ga)*11,hy+Math.sin(ga)*11);c.stroke();
-        }
+  }
+  if(isWindup&&!isKD&&!isRise&&!isHurt&&!isStun){
+    const fxTele=isChargeRush?32:(hx+(isPunchStrike?2:-1)),hyTele=isChargeRush?uBy+2:hy;
+    const prog=1-(at-5)/Math.max(1,(atMax||20)-5);
+    const tKind=isHeavy?'heavy':(weaponKind?'long':'normal');
+    const tx=isKickWind?-10:fxTele,ty=isKickWind?hipY-6:hipY+hyTele;
+    const isBackAmbush=(f===p.f),isStrongWarn=(isElite||mType!=='standard'||isBackAmbush);
+    const wMode=(at<=11&&at>5)?(isStrongWarn?2:1):0;
+    if(!isStrongWarn&&wMode===0){c.restore();c.restore();return;}
+    if(isHeavy){
+      c.strokeStyle='rgba(254,240,138,0.65)';c.lineWidth=1.8;
+      for(let g=0;g<4;g++){
+        const ga=g*1.57+frm*0.2;
+        c.beginPath();c.moveTo(fxTele+Math.cos(ga)*5,hyTele+Math.sin(ga)*5);c.lineTo(fxTele+Math.cos(ga)*11,hyTele+Math.sin(ga)*11);c.stroke();
       }
-      c.restore();drawTelegraph(tx,ty,prog,tKind,wMode);c.restore();return;
     }
+    c.restore();drawTelegraph(tx,ty,prog,tKind,wMode);c.restore();return;
   }
   c.restore();
   c.restore();
