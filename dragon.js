@@ -132,7 +132,7 @@ function spawnMinionFromSpec(unit,stageIdx,effFi,df){
   const spec=MINION_TYPES[unit.mType]||MINION_TYPES.standard;
   const eliteSc=unit.isElite?1.07:1.0;
   const mw=Math.round(spec.w*eliteSc),mh=Math.round(spec.h*eliteSc);
-  const baseHp=32+effFi*5;
+  const baseHp=36+effFi*5;
   const mHp=Math.max(1,Math.round(baseHp*spec.hpMul*(unit.isElite?1.38:1.0)*df.hpMul));
   let side=unit.side||'R';
   if(side==='L'&&p.x<95)side='R';
@@ -151,9 +151,9 @@ function spawnMinionFromSpec(unit,stageIdx,effFi,df){
 }
 
 const DIFFS=[
-  {name:'입문',hanja:'入門',coin:10,heal:60,cdAdd:5,gdMul:0.72,hpMul:0.70,dmgMul:0.65,spdMul:0.85,spdCap:4.2,bossWindup:29,parryWin:25,col:'#4ade80',doorName:'소박한 나무 도장 문',desc:'코인 10개 · 회복 +60 · 스토리를 즐기는 입문 코스'},
-  {name:'숙련',hanja:'熟練',coin:8,heal:45,cdAdd:0,gdMul:1.00,hpMul:1.00,dmgMul:1.00,spdMul:0.95,spdCap:4.5,bossWindup:29,parryWin:25,col:'#fbbf24',doorName:'붉은 무관 대문',desc:'코인 8개 · 회복 +45 · 공방을 익히는 정통 아케이드'},
-  {name:'고수',hanja:'高手',coin:5,heal:30,cdAdd:-3,gdMul:1.25,hpMul:1.15,dmgMul:1.20,spdMul:1.00,spdCap:4.8,bossWindup:29,parryWin:25,col:'#ef4444',doorName:'흑철 용문 (黑鐵 龍門)',desc:'코인 5개 · 회복 +30 · 도전 모드 전 최종 리허설'}
+  {name:'입문',hanja:'入門',coin:10,heal:60,cdAdd:5,gdMul:0.72,hpMul:0.80,dmgMul:0.65,spdMul:0.85,spdCap:4.2,bossWindup:29,parryWin:25,col:'#4ade80',doorName:'소박한 나무 도장 문',desc:'코인 10개 · 회복 +60 · 스토리를 즐기는 입문 코스'},
+  {name:'숙련',hanja:'熟練',coin:8,heal:45,cdAdd:-2,gdMul:1.00,hpMul:1.25,dmgMul:1.00,spdMul:0.95,spdCap:4.5,bossWindup:29,parryWin:25,col:'#fbbf24',doorName:'붉은 무관 대문',desc:'코인 8개 · 회복 +45 · 공방을 익히는 정통 아케이드'},
+  {name:'고수',hanja:'高手',coin:5,heal:30,cdAdd:-5,gdMul:1.25,hpMul:1.50,dmgMul:1.20,spdMul:1.00,spdCap:4.8,bossWindup:29,parryWin:25,col:'#ef4444',doorName:'흑철 용문 (黑鐵 龍門)',desc:'코인 5개 · 회복 +30 · 도전 모드 전 최종 리허설'}
 ];
 function getEffFi(){return fi>=15?fi-3:fi;}
 
@@ -1060,9 +1060,9 @@ function onEnemyDeflect(e,isBoss){
 }
 
 const BOSS_TIER_STATS={
-  normal:{hpMul:1.50,dmgMul:1.20,cdMul:0.80},
-  epilogue:{hpMul:1.80,dmgMul:1.35,cdMul:0.70},
-  final:{hpMul:2.15,dmgMul:1.50,cdMul:0.62}
+  normal:{hpMul:1.95,dmgMul:1.20,cdMul:0.80},
+  epilogue:{hpMul:2.25,dmgMul:1.35,cdMul:0.70},
+  final:{hpMul:2.55,dmgMul:1.50,cdMul:0.62}
 };
 function getBossTier(stageIdx){
   if(stageIdx===14||stageIdx===17)return 'final';
@@ -1217,7 +1217,7 @@ function resolvePlayerHit(e,dmg,kb,stn,isBoss){
     if(canBreakGuard){
       if(parrySlowTm>0){parrySlowTm=0;parrySlowTick=0;}
       let isCounter=false;
-      if(p.counterTm>0){isCounter=true;p.counterTm=0;dmg=Math.round(dmg*(isBoss?1.85:1.5));p.ki=Math.min(100,p.ki+(isBoss?14:10));applyParryCounterHeal();}
+      if(p.counterTm>0){isCounter=true;p.counterTm=0;dmg=Math.round(dmg*1.5);p.ki=Math.min(100,p.ki+(isBoss?14:10));applyParryCounterHeal();}
       const counterMid=(isCounter&&isBasicOrLow);
       const effKb=counterMid?kb*2:kb,ironBonus=(isBoss&&e.profile?.iron)?6:0;
       const effStn=counterMid?(isBoss?15:19):(stn+8+ironBonus);
@@ -1276,7 +1276,7 @@ function resolvePlayerHit(e,dmg,kb,stn,isBoss){
   }
   if(parrySlowTm>0){parrySlowTm=0;parrySlowTick=0;}
   let isCounter=false;
-  if(p.counterTm>0){isCounter=true;p.counterTm=0;dmg=Math.round(dmg*(isBoss?1.85:1.5));p.ki=Math.min(100,p.ki+(isBoss?14:10));applyParryCounterHeal();}
+  if(p.counterTm>0){isCounter=true;p.counterTm=0;dmg=Math.round(dmg*1.5);p.ki=Math.min(100,p.ki+(isBoss?14:10));applyParryCounterHeal();}
   const inSigRec=(isBoss&&(e.sigRecoverTm||0)>0);
   if(inSigRec&&e.sigRecoverBoost)dmg=Math.round(dmg*1.25);
   const counterMid=(isCounter&&isBasicOrLow);
@@ -5062,8 +5062,8 @@ function loop(){
         p.ultTm--;const spd=p.f*13;p.x=Math.max(10,Math.min(754,p.x+spd));bgX+=spd;
         if(p.ultTm%3===1){ultGhosts.push({x:p.x,y:p.y,f:p.f,tm:10,maxTm:10});if(ultGhosts.length>3)ultGhosts.shift();}
         const ub={x:p.f>0?p.x-20:p.x-90,y:p.y-10,w:145,h:90};
-        ens.forEach(e=>{if(hit(ub,e))resolvePlayerHit(e,70,18,16,false)});
-        if(bs&&hit(ub,bs))resolvePlayerHit(bs,65,12,10,true);
+        ens.forEach(e=>{if(hit(ub,e))resolvePlayerHit(e,60,18,16,false)});
+        if(bs&&hit(ub,bs))resolvePlayerHit(bs,60,12,10,true);
         if(tut.active&&tut.step>=6&&!tut.doorBroken&&!tut.skipDashTm&&p.x>=630&&p.f===1)triggerDoorBreak(false);
       }else if(p.dashTm>0){
         const spd=p.dashDir*DASH_SPD;p.x=Math.max(10,Math.min(754,p.x+spd));bgX+=spd;p.mv=1;
@@ -5136,7 +5136,7 @@ function loop(){
         p.hp=Math.min(100,p.hp+df.heal);pHud.hpTrail=Math.max(pHud.hpTrail,p.hp);Sound.sfxHeal();addFx(p.x+18,p.y-12,`+${df.heal} HP!`,'#4ade80');healItem=null;
       }
 
-      const mCdLimit=Math.max(8,17-Math.floor(effFi/3)+df.cdAdd),mWindup=26;
+      const mCdLimit=Math.max(5,14-Math.floor(effFi/3)+df.cdAdd),mWindup=26;
       for(let i=ens.length-1;i>=0;i--){
         let e=ens[i];
         const ms=MINION_TYPES[e.mType]||MINION_TYPES.standard;
@@ -5182,7 +5182,7 @@ function loop(){
                 }
               }
               const spdM=(2.9+Math.min(2,effFi*0.12))*ms.spdMul+(e.isElite?0.25:0);
-              const cdM=Math.max(e.isElite?4:6,mCdLimit+ms.cdOff-(e.isElite?(e.mType==='heavy'?4:3):0));
+              const cdM=Math.max(e.isElite?3:4,mCdLimit+ms.cdOff-(e.isElite?(e.mType==='heavy'?4:3):0));
               const wM=Math.max(8,mWindup+ms.windOff);
               const dist=Math.abs((e.x+e.w/2)-(p.x+p.w/2)),onScr=(e.x>=2&&e.x<=762);
               const spStepCd=e.isElite?110:(diffIdx===2?150:170);
@@ -5360,8 +5360,8 @@ function loop(){
               if(bs.stun>0)bs.stun--;
               else if(bs.gd<=0){
                 if(bs.at<=0)bs.f=bs.x>p.x?-1:1;
-                const baseRng=bs.type==='kareem'?62:56,baseCd=Math.max(6,14-Math.floor(effFi/3)+df.cdAdd);
-                const bCdLimit=Math.max(bs.phase2?4:6,Math.round(baseCd*(bs.tier?bs.tier.cdMul:1)*(bs.phase2?0.75:1)));
+                const baseRng=bs.type==='kareem'?62:56,baseCd=Math.max(4,12-Math.floor(effFi/3)+df.cdAdd);
+                const bCdLimit=Math.max(bs.phase2?3:4,Math.round(baseCd*(bs.tier?bs.tier.cdMul:1)*(bs.phase2?0.75:1)));
                 const bSpd=Math.min(df.spdCap,(3.4+Math.min(2.2,effFi*0.12))*df.spdMul*(bs.phase2?1.08:1));
                 const dist=Math.abs(bs.x-p.x),prof=bs.profile||{},effRng=baseRng+(prof.longRange||0);
                 if(bs.at<=0){
