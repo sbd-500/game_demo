@@ -1,0 +1,9 @@
+{
+  "name": "The Way of the Fist",
+  "short_name": "WayOfFist",
+  "start_url": "./dragon.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#020617",
+  "theme_color": "#020617"
+}

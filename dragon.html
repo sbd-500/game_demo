@@ -3,8 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Way of the Fist">
 <title>The Way of the Fist - SBD 아케이드</title>
-<link rel="stylesheet" href="dragon.css?v=16">
+<link rel="stylesheet" href="dragon.css?v=17">
 </head>
 <body>
 
@@ -26,7 +31,7 @@
   <div class="row hide-in-fs" style="gap:6px">
     <div class="box">점수: <b id="sc">0</b></div>
     <div class="box">최고: <b id="hi">0</b></div>
-    <div class="box"><b id="dfHud" style="color:#fbbf24">숙련</b> · 🪙<b id="cn">3</b></div>
+    <div class="box"><b id="dfHud" style="color:#fbbf24">숙련</b> · 🪙<b id="cn">8</b></div>
   </div>
 
   <div class="row hide-in-fs" style="font-size:12px">
@@ -36,6 +41,7 @@
 
   <div id="gc" class="wrap">
     <canvas id="cv" width="800" height="450"></canvas>
+    <button id="fsQuickBtn" class="fs-quick-btn hide" onclick="toggleFullscreen()">⛶ 전체화면</button>
 
     <!-- 전체화면 전용 상단 미니 컨트롤 -->
     <div class="fs-top">
@@ -144,6 +150,6 @@
 </section>
 
 <script src="sound.js?v=6"></script>
-<script src="dragon.js?v=27"></script>
+<script src="dragon.js?v=29"></script>
 </body>
 </html>
