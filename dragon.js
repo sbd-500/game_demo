@@ -22,6 +22,11 @@ const MINION_TYPES={
   weapon:{w:36,h:75,bSc:1.00,hSc:1.00,shW:10.6,waistW:6.6,lw:8.0,armW:6.2,hpMul:1.15,spdMul:0.95,dmg:12,cdOff:2,windOff:3,rng:72,atkW:72,atkY:18,atkH:30,score:140,ki:12}
 };
 function isStrongMinion(u){return Boolean(u&&(u.isElite||u.mType==='heavy'||u.mType==='weapon'||u.mType==='speed'));}
+function getSpeedStepCd(isElite){
+  if(diffIdx===0)return isElite?110:170;
+  if(diffIdx===1)return isElite?85:125;
+  return isElite?68:100;
+}
 function isWeaponGuardActive(e){return Boolean(e&&e.mType==='weapon'&&e.at<=0&&e.stun<=0&&!e.kdState&&(e.dying||0)<=0);}
 function pickStageWeapon(stageIdx,idx=0){
   if(stageIdx===0)return 'plank';
@@ -44,10 +49,10 @@ function buildStageWaveQueue(stageIdx,diff,isDevJump=false){
     ];
   }
   const ch=stageIdx%3,isSpecialCh3=(stageIdx===8||stageIdx===11);
-  const total=diff===0?(ch===0?6:ch===1?7:(isSpecialCh3?3:4)):diff===1?(ch===0?8:ch===1?9:(isSpecialCh3?4:5)):(ch===0?10:ch===1?12:(isSpecialCh3?5:6));
-  const strongRatio=diff===0?0.35:(diff===1?0.50:0.65);
+  const total=diff===0?(ch===0?6:ch===1?7:(isSpecialCh3?3:4)):diff===1?(ch===0?11:ch===1?13:(isSpecialCh3?6:7)):(ch===0?14:ch===1?16:(isSpecialCh3?8:9));
+  const strongRatio=diff===0?0.35:(diff===1?0.58:0.72);
   const strongTarget=Math.min(total,Math.max(ch===2?Math.ceil(total*strongRatio):Math.round(total*strongRatio),1));
-  let eliteCnt=diff===0?(act===1?0:1):diff===1?(ch===0?1:(ch===1?(act>=3?2:1):2)):(ch===0?2:(ch===1?3:(isSpecialCh3?2:3)));
+  let eliteCnt=diff===0?(act===1?0:1):diff===1?(ch===0?2:(ch===1?(act>=3?3:2):2)):(ch===0?3:(ch===1?4:(isSpecialCh3?3:4)));
   eliteCnt=Math.min(eliteCnt,total);
   const eliteStrongProb=diff===0?0.25:(diff===1?0.65:0.90);
 
@@ -83,7 +88,7 @@ function buildStageWaveQueue(stageIdx,diff,isDevJump=false){
     const first=lightPool.shift()||strongPool.shift();
     if(first)ordered.push(Object.assign({},first,{side:'R'}));
     const second=(diff===2&&strongPool.length&&lightPool.length>1)?strongPool.shift():(lightPool.shift()||strongPool.shift());
-    if(second)ordered.push(Object.assign({},second,{side:'R'}));
+    if(second)ordered.push(Object.assign({},second,{side:diff>=1?'L':'R'}));
     let step=0;
     while(lightPool.length||strongPool.length){
       const wantStrong=(step%2===0&&strongPool.length)||!lightPool.length;
@@ -92,7 +97,8 @@ function buildStageWaveQueue(stageIdx,diff,isDevJump=false){
       ordered.push(Object.assign({},pick,{side}));
       step++;
     }
-    for(let i=2;i<ordered.length-1;i+=3)ordered[i].waveBreak=38;
+    const wb0=diff===0?38:(diff===1?26:18);
+    for(let i=2;i<ordered.length-1;i+=3)ordered[i].waveBreak=wb0;
   }else if(ch===1){
     let waveIdx=0;
     while(lightPool.length||strongPool.length){
@@ -105,7 +111,7 @@ function buildStageWaveQueue(stageIdx,diff,isDevJump=false){
       }else if(lightPool.length){
         chunk.push(Object.assign({},lightPool.shift(),{side:waveIdx%2===0?'L':'R'}));
       }
-      if((lightPool.length||strongPool.length)&&chunk.length)chunk[chunk.length-1].waveBreak=42;
+      if((lightPool.length||strongPool.length)&&chunk.length)chunk[chunk.length-1].waveBreak=diff===0?42:(diff===1?30:22);
       ordered.push(...chunk);
       waveIdx++;
     }
@@ -118,7 +124,7 @@ function buildStageWaveQueue(stageIdx,diff,isDevJump=false){
       ordered.push(Object.assign({},pick,{side:step%2===0?'R':'L'}));
       step++;
     }
-    if(ordered.length>=4)ordered[Math.floor(ordered.length/2)-1].waveBreak=36;
+    if(ordered.length>=4)ordered[Math.floor(ordered.length/2)-1].waveBreak=diff===0?36:(diff===1?24:16);
   }
 
   let wIdx=0;
@@ -1109,20 +1115,20 @@ function clearBossSignature(b){
   b.counterStanceTm=0;b.sigRecoverTm=0;b.sigRecoverBoost=false;b.phantomTm=0;b.unblockWarned=false;
 }
 function startBossSignature(b,kind,df){
-  const p2=!!b.phase2;
+  const p2=!!b.phase2,sigCdMul=diffIdx===0?1.0:(diffIdx===1?0.75:0.58);
   b.cd=0;b.comboLeft=0;b.backstepPending=false;b.counterPending=false;b.mv=0;
   if(kind==='power'){
     const w=50;
     b.f=b.x>p.x?-1:1;b.atkKind='unblockable';b.atMax=w+6;b.at=b.atMax;
-    b.warned=true;b.unblockWarned=false;b.sigCd=p2?160:200;
+    b.warned=true;b.unblockWarned=false;b.sigCd=Math.round((p2?160:200)*sigCdMul);
     b.speech=pickSigLine('unblockable');b.speechTm=45;
   }else if(kind==='speed'){
     b.phantomTm=11;b.phantomDir=b.x>p.x?-1:1;b.f=b.phantomDir;
-    b.hitCd=12;b.mv=1;b.sigCd=p2?130:160;
+    b.hitCd=12;b.mv=1;b.sigCd=Math.round((p2?130:160)*sigCdMul);
     b.speech=pickSigLine('phantomCross');b.speechTm=45;
     spawnDust(b.x+b.w/2,b.y+b.h,-b.phantomDir,4);
   }else if(kind==='counter'){
-    b.f=b.x>p.x?-1:1;b.gd=0;b.at=0;b.counterStanceTm=45;b.sigCd=p2?160:200;
+    b.f=b.x>p.x?-1:1;b.gd=0;b.at=0;b.counterStanceTm=45;b.sigCd=Math.round((p2?160:200)*sigCdMul);
     b.speech=pickSigLine('counterStance');b.speechTm=45;
   }
   return kind;
@@ -1130,10 +1136,11 @@ function startBossSignature(b,kind,df){
 function tryStartBossSignature(b,df,dist,allowSpeedOnly=false){
   const prof=b.profile||{},p2=!!b.phase2;
   if((b.sigCd||0)>0||b.at>0||b.stun>0||b.gd>0||b.kdState||b.dying>0||b.phase2Tm>0||b.counterStanceTm>0||b.sigRecoverTm>0||b.phantomTm>0)return null;
+  const probBonus=diffIdx===0?0:(diffIdx===1?0.14:0.24);
   const cands=[];
-  if(!allowSpeedOnly&&prof.hasPower&&b.hp<=b.m*0.75&&dist<=135)cands.push({k:'power',prob:p2?0.35:0.25});
-  if(prof.hasSpeed&&dist>=95&&dist<=220)cands.push({k:'speed',prob:p2?0.42:0.30});
-  if(!allowSpeedOnly&&prof.hasCounter&&dist<=115)cands.push({k:'counter',prob:p2?0.35:0.25});
+  if(!allowSpeedOnly&&prof.hasPower&&b.hp<=b.m*0.75&&dist<=135)cands.push({k:'power',prob:Math.min(0.75,(p2?0.35:0.25)+probBonus)});
+  if(prof.hasSpeed&&dist>=95&&dist<=220)cands.push({k:'speed',prob:Math.min(0.80,(p2?0.42:0.30)+probBonus)});
+  if(!allowSpeedOnly&&prof.hasCounter&&dist<=115)cands.push({k:'counter',prob:Math.min(0.75,(p2?0.35:0.25)+probBonus)});
   if(!cands.length)return null;
   const pick=cands[Math.floor(Math.random()*cands.length)];
   if(Math.random()>=pick.prob)return null;
@@ -1310,7 +1317,7 @@ function resolvePlayerHit(e,dmg,kb,stn,isBoss){
   if(isCounter){addFx(e.x+e.w/2,e.y-20,'COUNTER!',counterMid?'#fef08a':'#fbbf24',1);hitStop=Math.max(hitStop,isBoss&&!counterMid?5:4);shk=Math.max(shk,counterMid?11:7);if(!counterMid)spawnHitSpark(ix,iy,'heavy','#fde047');}
   onTutHitLanded(atkType,isCounter,wasBack);
   if(!isBoss&&e.mType==='speed'&&isBasic&&e.hp>0&&!e.kdState&&(e.stepCd||0)<=0&&Math.random()<(e.isElite?0.65:0.45)){
-    e.stepTm=9;e.stepDir=-e.f;e.stepKind='back';e.stepCd=e.isElite?110:(diffIdx===2?150:170);e.stun=0;e.hitCd=10;
+    e.stepTm=9;e.stepDir=-e.f;e.stepKind='back';e.stepCd=getSpeedStepCd(e.isElite);e.stun=0;e.hitCd=10;
     spawnDust(e.x+e.w/2,e.y+e.h,e.f,3);hud();return;
   }
   if(isBoss&&e.hp>0&&!e.kdState&&!inSigRec){
@@ -5088,7 +5095,7 @@ function loop(){
       if(tut.active){
         updateTutorialDojo(enemyStep);
       }else if(enemyStep){
-        const maxOnScreen=(diffIdx===2)?4:3,maxStrong=(diffIdx===2)?2:1;
+        const maxOnScreen=diffIdx===0?3:(diffIdx===1?4:5),maxStrong=diffIdx===0?1:(diffIdx===1?2:3);
         let aliveCnt=0,activeStrong=0;
         for(let i=0;i<ens.length;i++){
           if(ens[i].dying<=0){aliveCnt++;if(isStrongMinion(ens[i]))activeStrong++;}
@@ -5106,7 +5113,7 @@ function loop(){
               }
             }
             if(pickIdx>=0){
-              const needTm=aliveCnt===0?18:(diffIdx===2?34:(diffIdx===1?42:48));
+              const needTm=aliveCnt===0?(diffIdx===0?18:12):(diffIdx===2?22:(diffIdx===1?30:46));
               if(++tm>=needTm){
                 const [unit]=spawnQueue.splice(pickIdx,1);
                 spawnLeft=spawnQueue.length;tm=0;
@@ -5185,7 +5192,9 @@ function loop(){
               const cdM=Math.max(e.isElite?3:4,mCdLimit+ms.cdOff-(e.isElite?(e.mType==='heavy'?4:3):0));
               const wM=Math.max(8,mWindup+ms.windOff);
               const dist=Math.abs((e.x+e.w/2)-(p.x+p.w/2)),onScr=(e.x>=2&&e.x<=762);
-              const spStepCd=e.isElite?110:(diffIdx===2?150:170);
+              const spStepCd=getSpeedStepCd(e.isElite);
+              const spCrossTick=diffIdx===0?12:10;
+              const spCrossProb=diffIdx===0?(e.isElite?0.48:0.30):(diffIdx===1?(e.isElite?0.60:0.42):(e.isElite?0.72:0.54));
               if(e.tutRhythm){
                 if(e.at<=0){
                   if(dist>ms.rng){e.x=Math.max(24,Math.min(610,e.x+e.f*spdM));e.mv=1;}
@@ -5208,11 +5217,11 @@ function loop(){
                     }
                   }
                 }else{e.mv=0;}
-              }else if(e.mType==='speed'&&e.at<=0&&(e.stepCd||0)<=0&&onScr&&dist>=75&&dist<=175&&frm%12===0&&Math.random()<(e.isElite?0.48:0.30)){
+              }else if(e.mType==='speed'&&e.at<=0&&(e.stepCd||0)<=0&&onScr&&dist>=75&&dist<=175&&frm%spCrossTick===0&&Math.random()<spCrossProb){
                 e.stepTm=10;e.stepDir=e.f;e.stepKind='crossup';e.stepCd=spStepCd;e.hitCd=10;
                 spawnDust(e.x+e.w/2,e.y+e.h,-e.f,4);
               }else if(e.isElite&&e.mType==='heavy'&&e.at<=0&&(e.chargeCd||0)<=0&&onScr&&dist>=80&&dist<=190){
-                e.atMax=44;e.at=44;e.cd=0;e.warned=false;e.chargeActive=true;e.chargeCd=160;e.atkStyle='heavy';e.mv=0;
+                e.atMax=44;e.at=44;e.cd=0;e.warned=false;e.chargeActive=true;e.chargeCd=diffIdx===0?160:(diffIdx===1?115:85);e.atkStyle='heavy';e.mv=0;
               }else if(e.retreatTm>0&&e.at<=0){
                 if(dist<95){e.x=Math.max(12,Math.min(755,e.x-e.f*spdM*0.55));e.mv=1;}
                 else e.mv=0;
@@ -5279,7 +5288,7 @@ function loop(){
           }
           if(e.at===1&&e.mType==='speed'){
             if((e.stepCd||0)<=0&&Math.random()<0.55){
-              e.stepTm=8;e.stepDir=-e.f;e.stepKind='back';e.stepCd=e.isElite?110:(diffIdx===2?150:170);
+              e.stepTm=8;e.stepDir=-e.f;e.stepKind='back';e.stepCd=getSpeedStepCd(e.isElite);
               spawnDust(e.x+e.w/2,e.y+e.h,e.f,3);
             }else if(Math.random()<0.6){e.retreatTm=14;e.vx=-e.f*5.0;}
           }
@@ -5365,11 +5374,12 @@ function loop(){
                 const bSpd=Math.min(df.spdCap,(3.4+Math.min(2.2,effFi*0.12))*df.spdMul*(bs.phase2?1.08:1));
                 const dist=Math.abs(bs.x-p.x),prof=bs.profile||{},effRng=baseRng+(prof.longRange||0);
                 if(bs.at<=0){
-                  if((bs.sigCd||0)<=0&&dist>=95&&dist<=220&&frm%14===0&&tryStartBossSignature(bs,df,dist,true)){
+                  const bSpecTick=diffIdx===0?14:(diffIdx===1?10:8);
+                  if((bs.sigCd||0)<=0&&dist>=95&&dist<=220&&frm%bSpecTick===0&&tryStartBossSignature(bs,df,dist,true)){
                     bs.mv=0;
-                  }else if((bs.sigCd||0)<=0&&dist<=135&&frm%14===0&&tryStartBossSignature(bs,df,dist,false)){
+                  }else if((bs.sigCd||0)<=0&&dist<=135&&frm%bSpecTick===0&&tryStartBossSignature(bs,df,dist,false)){
                     bs.mv=0;
-                  }else if(prof.hasSpeed&&(bs.stepCd||0)<=0&&dist>=85&&dist<=195&&frm%14===0&&Math.random()<((bs.phase2?0.42:0.28)*(diffIdx===0?0.65:diffIdx===2?1.25:1))){
+                  }else if(prof.hasSpeed&&(bs.stepCd||0)<=0&&dist>=85&&dist<=195&&frm%bSpecTick===0&&Math.random()<((bs.phase2?0.42:0.28)*(diffIdx===0?0.65:diffIdx===2?1.25:1))){
                     const scd=Math.round((prof.stepCd||155)*(bs.phase2?0.75:1)*(diffIdx===0?1.3:diffIdx===2?0.8:1));
                     bs.stepTm=10;bs.stepDir=bs.f;bs.stepKind='crossup';bs.stepCd=scd;bs.hitCd=10;bs.mv=1;
                     spawnDust(bs.x+bs.w/2,bs.y+bs.h,-bs.f,4);
