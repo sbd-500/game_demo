@@ -3767,8 +3767,9 @@ function drawMinion(x,y,w,h,f,act,at,mv,stun,gd,atMax=20,isElite=false,stateObj=
     const prog=1-(at-5)/Math.max(1,(atMax||20)-5);
     const tKind=isHeavy?'heavy':(weaponKind?'long':'normal');
     const tx=isKickWind?-10:fxTele,ty=isKickWind?hipY-6:hipY+hyTele;
-    const isBackAmbush=(f===p.f),isStrongWarn=(isElite||mType!=='standard'||isBackAmbush);
-    const warnAt=(e&&(e.tutRhythm||e.tutPress))?18:15;
+    const isTutWarn=Boolean(stateObj&&(stateObj.tutRhythm||stateObj.tutPress));
+    const isBackAmbush=(f===p.f),isStrongWarn=(isElite||mType!=='standard'||isBackAmbush||isTutWarn);
+    const warnAt=isTutWarn?18:15;
     const wMode=(at<=warnAt&&at>5)?(isStrongWarn?2:1):0;
     if(!isStrongWarn&&wMode===0){c.restore();c.restore();return;}
     if(isHeavy){
