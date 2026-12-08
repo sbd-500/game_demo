@@ -62,6 +62,10 @@ body.ctrl-left .fs-pad .abtn-wrap{transform-origin:left bottom}
 .fs-quick-btn:active{background:#1e293b}
 .title-prac-btn{position:absolute;left:8px;bottom:8px;z-index:14;background:rgba(15,23,42,.80);color:#fde047;border:1px solid rgba(245,158,11,.70);padding:6px 11px;border-radius:7px;font-size:11.5px;font-weight:bold;cursor:pointer;touch-action:none}
 .title-prac-btn:active{background:#1e293b}
+.title-lang-btn{position:absolute;top:8px;right:8px;z-index:14;background:rgba(15,23,42,.80);color:#e2e8f0;border:1px solid rgba(56,189,248,.65);padding:5px 10px;border-radius:7px;font-size:11.5px;font-weight:bold;cursor:pointer;touch-action:none;white-space:nowrap}
+.title-lang-btn:active{background:#1e293b}
+.lang-btn .lang-on{color:#38bdf8;font-weight:900}
+.lang-btn .lang-off{color:#94a3b8;font-weight:normal}
 .tut-skip-btn{position:absolute;top:10px;right:10px;z-index:14;background:rgba(15,23,42,.84);color:#fef08a;border:1.5px solid #f59e0b;padding:6px 11px;border-radius:7px;font-size:11px;font-weight:bold;cursor:pointer;touch-action:none;white-space:nowrap}
 .tut-skip-btn:active{background:#1e293b}
 .prac-bar{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:14;display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px);padding:4px 6px;background:rgba(15,23,42,.82);border:1px solid rgba(245,158,11,.55);border-radius:8px;touch-action:none}
@@ -70,6 +74,7 @@ body.ctrl-left .fs-pad .abtn-wrap{transform-origin:left bottom}
 .prac-btn.prac-ki{border-color:#fbbf24;color:#fde047}
 .prac-btn.prac-exit{border-color:#ef4444;color:#fca5a5}
 body.fs-mode .fs-quick-btn{display:none!important}
+body.fs-mode .title-lang-btn{top:calc(max(8px,env(safe-area-inset-top)) + 36px);right:max(10px,env(safe-area-inset-right))}
 body.fs-mode .tut-skip-btn{top:calc(max(8px,env(safe-area-inset-top)) + 36px);right:max(10px,env(safe-area-inset-right))}
 body.fs-mode .prac-bar{top:calc(max(8px,env(safe-area-inset-top)) + 36px)}
 body.fs-mode{overflow:hidden;padding:0}
