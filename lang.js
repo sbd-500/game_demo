@@ -391,7 +391,36 @@
       'vault.bossRush.lockedMsg':'고수 난이도를 제패하여 진정한 강자의 문을 열어라.',
       'vault.bossRush.unsealedMsg':'보스러시 관문이 열렸습니다! (다음 업데이트에서 개방)',
       'vault.mode.challengeFuture':'추후 도전 모드',
-      'vault.mode.challengeDesc':'새로운 시련이 준비 중입니다'
+      'vault.mode.challengeDesc':'새로운 시련이 준비 중입니다',
+
+      // 14-1 Boss Rush 7-Bout Loop & Ending
+      'rush.fl':'보스러시 {r}/7 · {name}',
+      'rush.dt':'고수 · 코인 {c}',
+      'rush.banner':'보스러시 {r}/7 · {name}',
+      'rush.gate.next':'다음 대결',
+      'rush.btn.continue':'🪙 이어하기 (코인 1)',
+      'rush.btn.retry':'⚔️ 보스러시 재도전',
+      'rush.end.fl':'보스러시 제패 · 7연전 완주',
+      'rush.end.dt':'축하합니다! 보스러시를 제패했습니다!',
+      'rush.end.routeDream':'꿈의 길 제패',
+      'rush.end.routeLegend':'전설의 길 제패',
+      'rush.end.noCoin':'★ 노컨티뉴 완주! ★',
+      'rush.end.usedCoin':'1코인 사용',
+      'rush.end.trophies':'트로피 {n} / 10',
+
+      // 14-2 Vault Y-Shaped Trophy Tree, Golden Dragon & Projector UI
+      'vault.sec.altar':'🐉 트로피 관 · 용의 제단',
+      'vault.trophy.count':'트로피 {n} / 10',
+      'vault.trophy.bronze':'동',
+      'vault.trophy.silver':'은',
+      'vault.trophy.gold':'금',
+      'vault.trophy.dragonGold':'용 문양 황금',
+      'vault.trophy.dreamBranch':'꿈의 길',
+      'vault.trophy.legendBranch':'전설의 길',
+      'vault.projector.title':'🔒 사망유작의 방',
+      'vault.projector.sub':'모든 힘을 모았을 때 비밀이 열린다.',
+      'vault.projector.lockedMsg':'모든 힘을 모았을 때 비밀이 열린다.',
+      'vault.projector.readyMsg':'모든 힘이 모였습니다. 사망유작의 방은 다음 업데이트에서 개방됩니다!'
     },
     en:{
       // Lobby (index.html)
@@ -781,7 +810,36 @@
       'vault.bossRush.lockedMsg':'Conquer MASTER difficulty to unseal the realm of true legends.',
       'vault.bossRush.unsealedMsg':'Boss Rush gate unsealed! (Opening in the next update)',
       'vault.mode.challengeFuture':'Future Challenge Mode',
-      'vault.mode.challengeDesc':'A new martial trial is in the works'
+      'vault.mode.challengeDesc':'A new martial trial is in the works',
+
+      // 14-1 Boss Rush 7-Bout Loop & Ending
+      'rush.fl':'BOSS RUSH {r}/7 · {name}',
+      'rush.dt':'MASTER · COIN {c}',
+      'rush.banner':'BOSS RUSH {r}/7 · {name}',
+      'rush.gate.next':'Next Bout',
+      'rush.btn.continue':'🪙 Continue (1 Coin)',
+      'rush.btn.retry':'⚔️ Retry Boss Rush',
+      'rush.end.fl':'Boss Rush Clear · 7-Bout Victory',
+      'rush.end.dt':'Congratulations! Boss Rush Conquered!',
+      'rush.end.routeDream':'PATH OF DREAMS CONQUERED',
+      'rush.end.routeLegend':'PATH OF LEGEND CONQUERED',
+      'rush.end.noCoin':'★ NO-CONTINUE CLEAR! ★',
+      'rush.end.usedCoin':'1 Coin Used',
+      'rush.end.trophies':'Trophies {n} / 10',
+
+      // 14-2 Vault Y-Shaped Trophy Tree, Golden Dragon & Projector UI
+      'vault.sec.altar':'🐉 Medals & Dragon Altar',
+      'vault.trophy.count':'Trophies {n} / 10',
+      'vault.trophy.bronze':'Bronze',
+      'vault.trophy.silver':'Silver',
+      'vault.trophy.gold':'Gold',
+      'vault.trophy.dragonGold':'Dragon Gold',
+      'vault.trophy.dreamBranch':'Path of Dreams',
+      'vault.trophy.legendBranch':'Path of Legend',
+      'vault.projector.title':"🔒 Room of Death's Final Work",
+      'vault.projector.sub':'When all powers converge, the secret shall open.',
+      'vault.projector.lockedMsg':'When all powers converge, the secret shall open.',
+      'vault.projector.readyMsg':"All powers have converged. Death's Final Work opens in the next update!"
     }
   };
 

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Way of the Fist">
 <title>The Way of the Fist - SBD 아케이드</title>
-<link rel="stylesheet" href="dragon.css?v=20">
+<link rel="stylesheet" href="dragon.css?v=21">
 </head>
 <body>
 
@@ -134,6 +134,7 @@
       <p style="margin:0"><span data-i18n="game.hud.score">점수:</span> <b id="fs">0</b></p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
         <button id="btnCont" class="btn" style="background:#38bdf8;color:#0f172a" data-i18n="game.btn.continueShort" onclick="useContinue()">🪙 이어하기</button>
+        <button id="btnRushRetry" class="btn hide" style="background:#f59e0b;color:#0f172a" data-i18n="rush.btn.retry" onclick="startBossRush()">⚔️ 보스러시 재도전</button>
         <button class="btn" data-i18n="game.btn.toTitleRestart" onclick="goTitle()">타이틀로 (처음부터)</button>
       </div>
     </div>
@@ -157,6 +158,32 @@
         <div class="vault-sec">
           <div class="vault-sec-hd" data-i18n="vault.sec.modes">⚔️ 특수 모드 관문</div>
           <div id="vaultModesGrid" class="vault-grid"></div>
+        </div>
+        <div class="vault-sec">
+          <div class="vault-sec-hd" data-i18n="vault.sec.altar">🐉 트로피 관 · 용의 제단</div>
+          <div class="vault-altar-wrap">
+            <canvas id="vaultTreeCv" width="460" height="235"></canvas>
+            <button id="vaultProjectorBtn" type="button" class="vault-proj-btn" onclick="onVaultProjectorClick()">
+              <svg class="proj-ico" viewBox="0 0 64 48" aria-hidden="true">
+                <circle class="proj-reel" cx="20" cy="13" r="9" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                <circle class="proj-reel-hub" cx="20" cy="13" r="2.5" fill="#94a3b8"/>
+                <circle class="proj-reel" cx="38" cy="13" r="9" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                <circle class="proj-reel-hub" cx="38" cy="13" r="2.5" fill="#94a3b8"/>
+                <rect x="14" y="21" width="30" height="14" rx="2.5" fill="#1e293b" stroke="#475569" stroke-width="1.8"/>
+                <polygon points="44,24 56,20 56,36 44,32" fill="#334155" stroke="#64748b" stroke-width="1.5"/>
+                <line x1="22" y1="35" x2="14" y2="46" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="29" y1="35" x2="29" y2="46" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="36" y1="35" x2="44" y2="46" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+              <div class="proj-info">
+                <div class="proj-top">
+                  <span id="vaultProjTitle" class="proj-title">🔒 사망유작의 방</span>
+                  <span class="proj-badge">COMING SOON</span>
+                </div>
+                <div id="vaultProjSub" class="proj-sub">모든 힘을 모았을 때 비밀이 열린다.</div>
+              </div>
+            </button>
+          </div>
         </div>
       </div>
       <button class="btn" data-i18n="vault.btn.close" onclick="toggleVault(false)">닫기</button>
@@ -189,8 +216,8 @@
   </div>
 </section>
 
-<script src="lang.js?v=4"></script>
+<script src="lang.js?v=6"></script>
 <script src="sound.js?v=6"></script>
-<script src="dragon.js?v=37"></script>
+<script src="dragon.js?v=39"></script>
 </body>
 </html>

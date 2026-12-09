@@ -1,7 +1,7 @@
 // === [1. 상수 및 스테이지 데이터] ===
 const cv=document.getElementById('cv'),c=cv.getContext('2d');
 const o2=document.getElementById('o2'),oEnd=document.getElementById('oEnd'),oHelp=document.getElementById('oHelp'),oCtrl=document.getElementById('oCtrl'),oVault=document.getElementById('oVault');
-const btnCont=document.getElementById('btnCont'),fl=document.getElementById('fl'),devJump=document.getElementById('devJump');
+const btnCont=document.getElementById('btnCont'),btnRushRetry=document.getElementById('btnRushRetry'),fl=document.getElementById('fl'),devJump=document.getElementById('devJump');
 const dfHud=document.getElementById('dfHud'),cnEl=document.getElementById('cn');
 const ultBtns=document.querySelectorAll('.ult-btn');
 const muteBtns=document.querySelectorAll('.mute-btn');
@@ -232,6 +232,7 @@ function makeDefaultSave(){
     vaultOpen:false,
     bossRushUnlocked:false,
     clears:{novice:false,veteran:false,master:false,dream:false,legend:false,noContinue:false,bossRush:false},
+    bossRushTrophies:{r1:false,r2:false,r3:false,r4:false,d1:false,d2:false,d3:false,l1:false,l2:false,l3:false},
     achievements:[],
     equippedTitle:null,
     equippedMark:null
@@ -247,6 +248,11 @@ function loadSave(){
     base.vaultOpen=!!parsed.vaultOpen;
     base.bossRushUnlocked=!!parsed.bossRushUnlocked;
     if(parsed.clears&&typeof parsed.clears==='object')Object.assign(base.clears,parsed.clears);
+    if(parsed.bossRushTrophies&&typeof parsed.bossRushTrophies==='object'){
+      Object.keys(base.bossRushTrophies).forEach(k0=>{
+        base.bossRushTrophies[k0]=!!parsed.bossRushTrophies[k0];
+      });
+    }
     if(Array.isArray(parsed.achievements)){
       const validIds=new Set(ACHIEVEMENTS.map(a=>a.id));
       base.achievements=parsed.achievements.filter((id,i,arr)=>validIds.has(id)&&arr.indexOf(id)===i);
@@ -260,6 +266,27 @@ function loadSave(){
 let save=loadSave();
 function persistSave(){
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}
+}
+function getBossRushTrophyCount(){
+  const tr=save.bossRushTrophies||{};
+  return Object.keys(makeDefaultSave().bossRushTrophies).filter(k0=>!!tr[k0]).length;
+}
+function recordBossRushTrophy(round,route){
+  if(!save.bossRushTrophies)save.bossRushTrophies=makeDefaultSave().bossRushTrophies;
+  let key=null;
+  if(round>=1&&round<=4)key='r'+round;
+  else if(round>=5&&round<=7){
+    if(route==='dream')key='d'+(round-4);
+    else if(route==='legend')key='l'+(round-4);
+  }
+  if(key&&Object.prototype.hasOwnProperty.call(save.bossRushTrophies,key)){
+    save.bossRushTrophies[key]=true;
+    persistSave();
+  }
+}
+const bossRush={active:false,round:0,queue:[],route:null,coins:1,usedCoin:false};
+function resetBossRushState(){
+  bossRush.active=false;bossRush.round=0;bossRush.queue=[];bossRush.route=null;bossRush.coins=1;bossRush.usedCoin=false;
 }
 const achToastQueue=[];
 let achToastActive=null,achToastTimer=null;
@@ -582,7 +609,267 @@ function toggleEquipMark(markId){
   renderVaultModal();
 }
 function onBossRushCardClick(){
-  showNoticeToast(save.bossRushUnlocked?'vault.bossRush.unsealedMsg':'vault.bossRush.lockedMsg');
+  if(!save.bossRushUnlocked){showNoticeToast('vault.bossRush.lockedMsg');return;}
+  toggleVault(false);
+  startBossRush();
+}
+let vaultFrm=0;
+const VAULT_TROPHY_NODES=[
+  {key:'r1',x:230,y:186,tier:'bronze'},
+  {key:'r2',x:230,y:158,tier:'bronze'},
+  {key:'r3',x:230,y:130,tier:'silver'},
+  {key:'r4',x:230,y:102,tier:'silver'},
+  {key:'d1',x:176,y:82,tier:'gold'},
+  {key:'d2',x:124,y:61,tier:'gold'},
+  {key:'d3',x:70,y:40,tier:'dragonGold'},
+  {key:'l1',x:284,y:82,tier:'gold'},
+  {key:'l2',x:336,y:61,tier:'gold'},
+  {key:'l3',x:390,y:40,tier:'dragonGold'}
+];
+const VAULT_TROPHY_EDGES=[
+  ['r1','r2'],['r2','r3'],['r3','r4'],
+  ['r4','d1'],['d1','d2'],['d2','d3'],
+  ['r4','l1'],['l1','l2'],['l2','l3']
+];
+function isAllVaultTrophiesComplete(){
+  const tr=save.bossRushTrophies||{};
+  return VAULT_TROPHY_NODES.every(n=>!!tr[n.key]);
+}
+function onVaultProjectorClick(){
+  showNoticeToast(isAllVaultTrophiesComplete()?'vault.projector.readyMsg':'vault.projector.lockedMsg');
+}
+function drawVaultDragon(vc,cx,cy,awake,f){
+  vc.save();
+  if(!awake){
+    // 미완성 상태: 어두운 석상 용 문양 실루엣
+    vc.fillStyle='#141c2f';vc.strokeStyle='#334155';vc.lineWidth=1.4;
+    vc.beginPath();
+    vc.moveTo(cx-12,cy-18);vc.lineTo(cx-24,cy-31);vc.lineTo(cx-7,cy-13);
+    vc.lineTo(cx,cy-20);
+    vc.lineTo(cx+7,cy-13);vc.lineTo(cx+24,cy-31);vc.lineTo(cx+12,cy-18);
+    vc.quadraticCurveTo(cx+26,cy-8,cx+22,cy+6);
+    vc.lineTo(cx+10,cy+15);vc.lineTo(cx,cy+11);vc.lineTo(cx-10,cy+15);
+    vc.lineTo(cx-22,cy+6);vc.quadraticCurveTo(cx-26,cy-8,cx-12,cy-18);
+    vc.closePath();vc.fill();vc.stroke();
+    vc.fillStyle='#1e293b';
+    vc.beginPath();vc.arc(cx-7,cy-2,2.2,0,Math.PI*2);vc.arc(cx+7,cy-2,2.2,0,Math.PI*2);vc.fill();
+    vc.restore();
+    return;
+  }
+  const pulse=0.85+0.15*Math.sin(f*0.14);
+  // 황금빛 오라 링
+  vc.strokeStyle=`rgba(251,191,36,${(0.28*pulse).toFixed(2)})`;
+  vc.lineWidth=2;
+  vc.beginPath();vc.arc(cx,cy-2,32+Math.sin(f*0.1)*2,0,Math.PI*2);vc.stroke();
+  // 입에서 앞쪽·좌우로 뿜어지는 다층 화염 스트림 및 불꽃 입자
+  [-1,0,1].forEach(dir=>{
+    for(let step=0;step<9;step++){
+      const t=(step+((f*0.16+step*0.19)%1))/9;
+      const spread=(dir===0?Math.sin(f*0.24+step)*4:dir*(10+t*44+Math.sin(f*0.2+step)*3));
+      const fy=cy+9+t*(dir===0?25:19)+Math.cos(f*0.22+step)*2;
+      const fx=cx+spread;
+      const r=(1-t*0.58)*(dir===0?7.2:5.8)+1.5;
+      vc.fillStyle=t<0.32?'rgba(254,240,138,0.92)':(t<0.68?'rgba(249,115,22,0.82)':'rgba(220,38,38,0.68)');
+      vc.beginPath();vc.arc(fx,fy,r,0,Math.PI*2);vc.fill();
+    }
+  });
+  for(let i=0;i<10;i++){
+    const ph=((f*0.045+i*0.37)%1);
+    const side=(i%2===0?-1:1)*(8+ph*48)+Math.sin(f*0.18+i)*3;
+    const py=cy+10+ph*22-Math.sin(ph*Math.PI)*5;
+    vc.fillStyle=i%3===0?'#fef08a':(i%3===1?'#fb923c':'#ef4444');
+    vc.beginPath();vc.arc(cx+side,py,1.8*(1-ph*0.65),0,Math.PI*2);vc.fill();
+  }
+  // 붉은 갈기 플레어
+  vc.fillStyle='#dc2626';vc.strokeStyle='#fbbf24';vc.lineWidth=1;
+  vc.beginPath();
+  vc.moveTo(cx-16,cy-12);vc.lineTo(cx-31,cy-15);vc.lineTo(cx-24,cy-4);vc.lineTo(cx-34,cy+2);vc.lineTo(cx-20,cy+9);
+  vc.lineTo(cx+20,cy+9);vc.lineTo(cx+34,cy+2);vc.lineTo(cx+24,cy-4);vc.lineTo(cx+31,cy-15);vc.lineTo(cx+16,cy-12);
+  vc.closePath();vc.fill();vc.stroke();
+  // 황금 뿔 & 용의 두상
+  const hg=vc.createLinearGradient(cx-18,cy-28,cx+18,cy+14);
+  hg.addColorStop(0,'#fef08a');hg.addColorStop(0.55,'#f59e0b');hg.addColorStop(1,'#b45309');
+  vc.fillStyle=hg;vc.strokeStyle='#fef08a';vc.lineWidth=1.3;
+  vc.beginPath();
+  vc.moveTo(cx-11,cy-16);vc.lineTo(cx-22,cy-31);vc.lineTo(cx-6,cy-13);
+  vc.lineTo(cx,cy-21);
+  vc.lineTo(cx+6,cy-13);vc.lineTo(cx+22,cy-31);vc.lineTo(cx+11,cy-16);
+  vc.quadraticCurveTo(cx+21,cy-6,cx+16,cy+8);
+  vc.lineTo(cx+7,cy+13);vc.lineTo(cx,cy+9);vc.lineTo(cx-7,cy+13);vc.lineTo(cx-16,cy+8);
+  vc.quadraticCurveTo(cx-21,cy-6,cx-11,cy-16);
+  vc.closePath();vc.fill();vc.stroke();
+  // 이글거리는 용안(눈) 및 입 코어
+  vc.fillStyle='#fef08a';
+  vc.beginPath();vc.ellipse(cx-6.5,cy-3,3,1.7,-0.25,0,Math.PI*2);vc.fill();
+  vc.beginPath();vc.ellipse(cx+6.5,cy-3,3,1.7,0.25,0,Math.PI*2);vc.fill();
+  vc.fillStyle='#ef4444';
+  vc.beginPath();vc.arc(cx-6.5,cy-3,1.1,0,Math.PI*2);vc.arc(cx+6.5,cy-3,1.1,0,Math.PI*2);vc.fill();
+  vc.fillStyle='#fef08a';
+  vc.beginPath();vc.arc(cx,cy+7,3.4,0,Math.PI*2);vc.fill();
+  vc.restore();
+}
+function drawVaultTrophySlot(vc,node,unlocked,f){
+  const {x,y,tier}=node;
+  const isDragon=(tier==='dragonGold');
+  const rad=isDragon?16:12;
+  vc.save();
+  if(!unlocked){
+    // 미획득: 어두운 실루엣 홈 + 점선 테두리
+    vc.fillStyle='#1e293b';
+    vc.beginPath();vc.arc(x,y,rad,0,Math.PI*2);vc.fill();
+    vc.setLineDash([3,3]);
+    vc.strokeStyle=isDragon?'rgba(251,191,36,0.45)':'#475569';
+    vc.lineWidth=1.3;
+    vc.beginPath();vc.arc(x,y,rad,0,Math.PI*2);vc.stroke();
+    vc.setLineDash([]);
+    vc.fillStyle='#0f172a';
+    vc.beginPath();
+    vc.moveTo(x-5,y-5);vc.lineTo(x+5,y-5);vc.lineTo(x+3,y+2);vc.lineTo(x-3,y+2);vc.closePath();vc.fill();
+    vc.fillRect(x-3.5,y+3.5,7,2.5);
+    vc.restore();
+    return;
+  }
+  const pal={
+    bronze:{top:'#fdba74',mid:'#c26d2d',bot:'#7c2d12',rim:'#fed7aa',bg:'rgba(194,109,45,0.2)'},
+    silver:{top:'#f8fafc',mid:'#cbd5e1',bot:'#64748b',rim:'#ffffff',bg:'rgba(203,213,225,0.22)'},
+    gold:{top:'#fef08a',mid:'#f59e0b',bot:'#b45309',rim:'#fef9c3',bg:'rgba(245,158,11,0.24)'},
+    dragonGold:{top:'#fef08a',mid:'#f59e0b',bot:'#92400e',rim:'#fde047',bg:'rgba(245,158,11,0.34)'}
+  }[tier];
+  // 용 문양 황금 트로피 은은한 황금 펄스 테두리
+  if(isDragon){
+    const pAlpha=(0.45+0.35*Math.sin(f*0.12)).toFixed(2);
+    vc.strokeStyle=`rgba(253,224,71,${pAlpha})`;
+    vc.lineWidth=2;
+    vc.beginPath();vc.arc(x,y,rad+3+Math.sin(f*0.12)*1.1,0,Math.PI*2);vc.stroke();
+  }
+  vc.fillStyle=pal.bg;vc.strokeStyle=pal.rim;vc.lineWidth=1.4;
+  vc.beginPath();vc.arc(x,y,rad,0,Math.PI*2);vc.fill();vc.stroke();
+  // 받침대
+  vc.fillStyle=pal.bot;
+  vc.fillRect(x-5.5,y+5.5,11,3.2);
+  vc.fillStyle=pal.mid;
+  vc.fillRect(x-2,y+2.5,4,3.5);
+  // 트로피 컵
+  const cg=vc.createLinearGradient(x-7,y-7,x+7,y+4);
+  cg.addColorStop(0,pal.top);cg.addColorStop(0.55,pal.mid);cg.addColorStop(1,pal.bot);
+  vc.fillStyle=cg;vc.strokeStyle=pal.rim;vc.lineWidth=1;
+  vc.beginPath();
+  vc.moveTo(x-(isDragon?7.5:6),y-(isDragon?6:5));
+  vc.lineTo(x+(isDragon?7.5:6),y-(isDragon?6:5));
+  vc.quadraticCurveTo(x+(isDragon?6:5),y+3,x,y+4);
+  vc.quadraticCurveTo(x-(isDragon?6:5),y+3,x-(isDragon?7.5:6),y-(isDragon?6:5));
+  vc.closePath();vc.fill();vc.stroke();
+  // 손잡이
+  vc.strokeStyle=pal.rim;vc.lineWidth=1.1;
+  vc.beginPath();vc.arc(x-(isDragon?7.5:6),y-2,2.5,Math.PI*0.5,Math.PI*1.5);vc.stroke();
+  vc.beginPath();vc.arc(x+(isDragon?7.5:6),y-2,2.5,-Math.PI*0.5,Math.PI*0.5);vc.stroke();
+  // 금속 대각선 광택
+  vc.strokeStyle='rgba(255,255,255,0.65)';vc.lineWidth=1.2;
+  vc.beginPath();vc.moveTo(x-3,y-4);vc.lineTo(x-1.5,y+1);vc.stroke();
+  // 용 문양 황금 트로피: 왕관 뿔 장식 + 붉은/금빛 용 문양 인장
+  if(isDragon){
+    vc.fillStyle='#fde047';vc.strokeStyle='#b45309';vc.lineWidth=0.8;
+    vc.beginPath();
+    vc.moveTo(x-6,y-6);vc.lineTo(x-9,y-12);vc.lineTo(x-3,y-8);
+    vc.lineTo(x,y-13);vc.lineTo(x+3,y-8);vc.lineTo(x+9,y-12);vc.lineTo(x+6,y-6);
+    vc.closePath();vc.fill();vc.stroke();
+    vc.fillStyle='#dc2626';
+    vc.beginPath();vc.arc(x,y-1.5,3.2,0,Math.PI*2);vc.fill();
+    vc.fillStyle='#fef08a';
+    vc.beginPath();vc.arc(x,y-1.5,1.4,0,Math.PI*2);vc.fill();
+  }
+  vc.restore();
+}
+function drawVaultTrophyTree(){
+  const cvEl=document.getElementById('vaultTreeCv');
+  if(!cvEl)return;
+  const vc=cvEl.getContext('2d');
+  if(!vc)return;
+  const W=cvEl.width,H=cvEl.height;
+  const tr=save.bossRushTrophies||{};
+  const allDone=isAllVaultTrophiesComplete();
+  const nodeMap={};
+  VAULT_TROPHY_NODES.forEach(n=>{nodeMap[n.key]=n;});
+
+  vc.clearRect(0,0,W,H);
+  const bg=vc.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,allDone?'#16100a':'#09101f');
+  bg.addColorStop(1,'#050811');
+  vc.fillStyle=bg;vc.fillRect(0,0,W,H);
+
+  // 제단 은은한 격자/원형 문양
+  vc.strokeStyle=allDone?'rgba(251,191,36,0.12)':'rgba(71,85,105,0.16)';
+  vc.lineWidth=1;
+  vc.beginPath();vc.arc(230,96,76,0,Math.PI*2);vc.stroke();
+
+  // Y자 에너지 연결선
+  VAULT_TROPHY_EDGES.forEach(([aKey,bKey],idx)=>{
+    const a=nodeMap[aKey],b=nodeMap[bKey];
+    const lit=allDone||(!!tr[aKey]&&!!tr[bKey]);
+    vc.save();
+    if(allDone){
+      vc.strokeStyle='rgba(245,158,11,0.55)';vc.lineWidth=5;
+      vc.beginPath();vc.moveTo(a.x,a.y);vc.lineTo(b.x,b.y);vc.stroke();
+      vc.strokeStyle='#fef08a';vc.lineWidth=2;
+      vc.beginPath();vc.moveTo(a.x,a.y);vc.lineTo(b.x,b.y);vc.stroke();
+      const prog=((vaultFrm*0.03+idx*0.23)%1);
+      vc.fillStyle='#fef08a';
+      vc.beginPath();vc.arc(a.x+(b.x-a.x)*prog,a.y+(b.y-a.y)*prog,2.2,0,Math.PI*2);vc.fill();
+    }else if(lit){
+      vc.strokeStyle=b.tier==='silver'?'#cbd5e1':(b.tier==='bronze'?'#d97706':'#fbbf24');
+      vc.lineWidth=2.6;
+      vc.beginPath();vc.moveTo(a.x,a.y);vc.lineTo(b.x,b.y);vc.stroke();
+    }else{
+      vc.strokeStyle='#1e293b';vc.lineWidth=2.2;
+      vc.beginPath();vc.moveTo(a.x,a.y);vc.lineTo(b.x,b.y);vc.stroke();
+    }
+    vc.restore();
+  });
+
+  // 중앙 상단 용 형상 (미완성: 석상 실루엣 / 10개 완성: 불 뿜는 황금 용)
+  drawVaultDragon(vc,230,44,allDone,vaultFrm);
+
+  // 10개 트로피 슬롯
+  VAULT_TROPHY_NODES.forEach(n=>drawVaultTrophySlot(vc,n,!!tr[n.key],vaultFrm));
+
+  // 좌/우 루트 라벨
+  vc.save();
+  vc.font='bold 10px sans-serif';vc.textAlign='center';
+  vc.fillStyle=allDone?'#fde047':'#94a3b8';
+  vc.fillText(T('vault.trophy.dreamBranch'),96,108);
+  vc.fillText(T('vault.trophy.legendBranch'),364,108);
+
+  // 하단 등급 범례 & 수집 카운트
+  const cnt=getBossRushTrophyCount();
+  const cntTxt=T('vault.trophy.count',{n:cnt});
+  vc.font='bold 11px sans-serif';
+  const pw=Math.max(92,vc.measureText(cntTxt).width+18);
+  vc.fillStyle=allDone?'rgba(245,158,11,0.22)':'rgba(15,23,42,0.9)';
+  vc.strokeStyle=allDone?'#fde047':'#475569';
+  vc.lineWidth=1.2;
+  vc.beginPath();vc.roundRect(230-pw/2,208,pw,20,6);vc.fill();vc.stroke();
+  vc.fillStyle=allDone?'#fef08a':'#e2e8f0';
+  vc.fillText(cntTxt,230,222);
+
+  vc.font='9.5px sans-serif';
+  vc.textAlign='left';
+  vc.fillStyle='#d97706';vc.beginPath();vc.arc(16,218,3,0,Math.PI*2);vc.fill();
+  vc.fillStyle='#94a3b8';vc.fillText(T('vault.trophy.bronze'),23,221);
+  const bw=vc.measureText(T('vault.trophy.bronze')).width;
+  vc.fillStyle='#cbd5e1';vc.beginPath();vc.arc(34+bw,218,3,0,Math.PI*2);vc.fill();
+  vc.fillStyle='#94a3b8';vc.fillText(T('vault.trophy.silver'),41+bw,221);
+
+  vc.textAlign='right';
+  const dgTxt=T('vault.trophy.dragonGold');
+  const gTxt=T('vault.trophy.gold');
+  vc.fillStyle='#94a3b8';vc.fillText(dgTxt,446,221);
+  const dgw=vc.measureText(dgTxt).width;
+  vc.fillStyle='#dc2626';vc.beginPath();vc.arc(439-dgw,218,3.2,0,Math.PI*2);vc.fill();
+  vc.strokeStyle='#fde047';vc.lineWidth=1;vc.stroke();
+  vc.fillStyle='#94a3b8';vc.fillText(gTxt,426-dgw,221);
+  const gw=vc.measureText(gTxt).width;
+  vc.fillStyle='#fbbf24';vc.beginPath();vc.arc(419-dgw-gw,218,3,0,Math.PI*2);vc.fill();
+  vc.restore();
 }
 function renderVaultModal(){
   const medalsEl=document.getElementById('vaultMedalsGrid');
@@ -664,6 +951,14 @@ function renderVaultModal(){
   soonMode.querySelector('.v-title').textContent=T('vault.mode.challengeFuture');
   soonMode.querySelector('.v-desc').textContent=T('vault.mode.challengeDesc');
   modesEl.appendChild(soonMode);
+
+  const projBtn=document.getElementById('vaultProjectorBtn');
+  const projTitle=document.getElementById('vaultProjTitle');
+  const projSub=document.getElementById('vaultProjSub');
+  if(projTitle)projTitle.textContent=T('vault.projector.title');
+  if(projSub)projSub.textContent=T('vault.projector.sub');
+  if(projBtn)projBtn.classList.toggle('ready',isAllVaultTrophiesComplete());
+  drawVaultTrophyTree();
 }
 function syncVaultUI(){
   const btn=document.getElementById('titleVaultBtn');
@@ -849,7 +1144,7 @@ function fillPracticeKi(){
 }
 function startPracticeDojo(){
   toggleCtrl(false);toggleHelp(false);
-  resetTutState();noviceEscStage=0;heliTakeoffTm=0;
+  resetTutState();resetBossRushState();noviceEscStage=0;heliTakeoffTm=0;
   tut.active=true;tut.mode='practice';tut.step=0;tut.enterLock=0;
   spawnLeft=0;spawnQueue=[];wavePause=0;eliteLeft=0;warnSfxCd=0;
   ens=[];bs=null;door=0;branchMode=0;bgX=0;actBanner=0;bossBanner=null;epIntro=null;epCutin=null;
@@ -885,7 +1180,7 @@ function spawnTutStepDummies(step){
   }
 }
 function startTutorialDojo(){
-  resetTutState();noviceEscStage=0;heliTakeoffTm=0;runContinuesUsed=0;
+  resetTutState();resetBossRushState();noviceEscStage=0;heliTakeoffTm=0;runContinuesUsed=0;
   tut.active=true;tut.step=1;tut.enterLock=20;
   sc=0;fi=0;spawnLeft=0;spawnQueue=[];wavePause=0;eliteLeft=0;warnSfxCd=0;
   ens=[];bs=null;door=0;branchMode=0;bgX=0;actBanner=0;bossBanner=null;epIntro=null;epCutin=null;
@@ -1004,7 +1299,7 @@ function updateTutorialDojo(enemyStep){
 }
 
 function goTitle(){
-  resetTutState();noviceEscStage=0;heliTakeoffTm=0;runContinuesUsed=0;
+  resetTutState();resetBossRushState();noviceEscStage=0;heliTakeoffTm=0;runContinuesUsed=0;
   st='TITLE';spawnLeft=0;spawnQueue=[];wavePause=0;eliteLeft=0;warnSfxCd=0;ens=[];bs=null;introDoorTm=0;flashTm=0;hitStop=0;parrySlowTm=0;parrySlowTick=0;deflectSlowTm=0;deflectSlowTick=0;bossKoSlowTm=0;bossKoSlowTick=0;resetCamSlow();parryRing=null;dashGhosts=[];ultGhosts=[];enemyStepGhosts=[];sparkList=[];dustList=[];
   bossBanner=null;epIntro=null;branchBannerAlpha=0;branchBannerFade=0;epCutin=null;transFade=null;
   Object.assign(p,{y:305,vy:0,vx:0,g:1,parryTm:0,parryCd:0,counterTm:0,parryHealReady:false,isCounterAnim:false,slipMode:false,dashTm:0,dashCd:0,ultImpactDone:false,flyCd:0,flyLandLag:0,flyUsed:false,hurtTm:0,hurtZone:'mid',kdState:null,kdTm:0,kdKind:null,kdRot:0,kdVrot:0,kdBounced:0,dying:0});
@@ -1016,9 +1311,23 @@ function goTitle(){
   document.getElementById('dt').innerText=T('hud.dt.title');
   hud();
 }
-function reset(){resetTutState();noviceEscStage=0;heliTakeoffTm=0;runContinuesUsed=0;sc=0;fi=0;p.ki=0;spawnLeft=0;spawnQueue=[];wavePause=0;eliteLeft=0;warnSfxCd=0;hitStop=0;parrySlowTm=0;parrySlowTick=0;deflectSlowTm=0;deflectSlowTick=0;bossKoSlowTm=0;bossKoSlowTick=0;resetCamSlow();parryRing=null;dashGhosts=[];ultGhosts=[];enemyStepGhosts=[];sparkList=[];dustList=[];bossBanner=null;epIntro=null;branchBannerAlpha=0;branchBannerFade=0;epCutin=null;transFade=null;Object.assign(p,{parryTm:0,parryCd:0,counterTm:0,parryHealReady:false,isCounterAnim:false,slipMode:false,dashTm:0,dashCd:0,ultImpactDone:false,flyCd:0,flyLandLag:0,flyUsed:false,hurtTm:0,hurtZone:'mid',kdState:null,kdTm:0,kdKind:null,kdRot:0,kdVrot:0,kdBounced:0,dying:0});coins=DIFFS[diffIdx].coin;pHud={hpTrail:100,trailHold:0,shakeTm:0,healFlashTm:0};bsHud={hpTrail:0,trailHold:0,shakeTm:0,ref:null};o2.classList.add('hide');oEnd.classList.add('hide');setF(false);st='P';}
+function reset(){resetTutState();resetBossRushState();noviceEscStage=0;heliTakeoffTm=0;runContinuesUsed=0;sc=0;fi=0;p.ki=0;spawnLeft=0;spawnQueue=[];wavePause=0;eliteLeft=0;warnSfxCd=0;hitStop=0;parrySlowTm=0;parrySlowTick=0;deflectSlowTm=0;deflectSlowTick=0;bossKoSlowTm=0;bossKoSlowTick=0;resetCamSlow();parryRing=null;dashGhosts=[];ultGhosts=[];enemyStepGhosts=[];sparkList=[];dustList=[];bossBanner=null;epIntro=null;branchBannerAlpha=0;branchBannerFade=0;epCutin=null;transFade=null;Object.assign(p,{parryTm:0,parryCd:0,counterTm:0,parryHealReady:false,isCounterAnim:false,slipMode:false,dashTm:0,dashCd:0,ultImpactDone:false,flyCd:0,flyLandLag:0,flyUsed:false,hurtTm:0,hurtZone:'mid',kdState:null,kdTm:0,kdKind:null,kdRot:0,kdVrot:0,kdBounced:0,dying:0});coins=DIFFS[diffIdx].coin;pHud={hpTrail:100,trailHold:0,shakeTm:0,healFlashTm:0};bsHud={hpTrail:0,trailHold:0,shakeTm:0,ref:null};o2.classList.add('hide');oEnd.classList.add('hide');setF(false);st='P';}
 
 function useContinue(){
+  if(bossRush.active){
+    if(bossRush.coins<=0||st!=='O')return;
+    resetTutState();
+    bossRush.coins=0;coins=0;bossRush.usedCoin=true;
+    runContinuesUsed++;
+    sc=0;warnSfxCd=0;Object.assign(p,{y:305,vy:0,vx:0,g:1,hp:100,iv:75,at:null,tm:0,ultTm:0,ultImpactDone:false,parryTm:0,parryCd:0,counterTm:0,parryHealReady:false,isCounterAnim:false,slipMode:false,dashTm:0,dashCd:0,flyCd:0,flyLandLag:0,flyUsed:false,hurtTm:0,hurtZone:'mid',kdState:null,kdTm:0,kdKind:null,kdRot:0,kdVrot:0,kdBounced:0,dying:0});
+    hitStop=0;parrySlowTm=0;parrySlowTick=0;deflectSlowTm=0;deflectSlowTick=0;bossKoSlowTm=0;bossKoSlowTick=0;resetCamSlow();parryRing=null;dashGhosts=[];ultGhosts=[];enemyStepGhosts=[];sparkList=[];dustList=[];
+    pHud={hpTrail:100,trailHold:0,shakeTm:0,healFlashTm:0};
+    if(bs&&!bs.dying){bs.x=Math.max(40,Math.min(720,bs.x+(bs.x>p.x?110:-110)));bs.at=0;bs.comboLeft=0;bs.atkKind='normal';bs.backstepPending=false;bs.counterPending=false;bs.stepTm=0;bs.guardHits=0;bs.hitStreak=0;bs.phase2Tm=0;clearBossSignature(bs);}
+    o2.classList.add('hide');st='P';flashTm=14;shk=8;
+    Sound.sfxContinue();Sound.playBgm(getBossBgm(fls[fi].act));
+    addFx(p.x+18,p.y-15,'CONTINUE!','#38bdf8',1);hud();
+    return;
+  }
   if(coins<=0||st!=='O')return;
   resetTutState();
   runContinuesUsed++;
@@ -1061,11 +1370,58 @@ function setF(keepHp=false){
 }
 
 function getCurrentGateLabel(){
+  if(bossRush.active)return T('rush.gate.next');
   if(noviceEscStage===1)return T('esc.gate.room1');
   if(noviceEscStage===2)return T('esc.gate.room2');
   if(noviceEscStage===3)return T('esc.gate.room3');
   if(fls[fi]&&fls[fi].gateType==='branch'&&diffIdx===0)return T('esc.gate.entry');
   return getStageGate(fi);
+}
+function getBossRushFlText(){
+  return T('rush.fl',{r:bossRush.round,name:getStageName(fi)});
+}
+function spawnStageBoss(){
+  const curAct=fls[fi].act,df=DIFFS[diffIdx],effFi=getEffFi();
+  const stg=fls[fi],bw=stg.type==='kareem'?52:(stg.type==='bolo'||stg.type==='antonio'?48:44),bh=stg.type==='kareem'?108:92;
+  const prof=getBossProfile(fi,stg.type),tier=BOSS_TIER_STATS[prof.tier]||BOSS_TIER_STATS.normal;
+  const bHp=Math.round((135+effFi*16)*df.hpMul*tier.hpMul);
+  const spec=BOSS_PORTRAITS[stg.type]||BOSS_PORTRAITS.foreman;
+  const bTitle=getBossTitle(stg.type)||spec.title;
+  const tagKey=curAct>=5?(curAct===5?'boss.banner.dream':'boss.banner.legend'):null;
+  bs={x:670,y:380-bh,w:bw,h:bh,hp:bHp,m:bHp,f:-1,at:0,atMax:df.bossWindup+6,cd:0,vx:0,vy:0,stun:0,hitCd:0,gd:0,comboCnt:0,parryCd:0,sigCd:0,sigRecoverTm:0,sigRecoverBoost:false,counterStanceTm:0,phantomTm:0,phantomDir:1,unblockWarned:false,type:stg.type,speechKey:'stg.'+fi+'.intro',speech:getBossLine(fi,'intro'),speechTm:150,dying:0,atkKind:'normal',comboLeft:0,backstepPending:false,counterPending:false,profile:prof,tier,phase2:false,phase2Tm:0,hitStreak:0,streakDecayTm:0,guardHits:0,armorBroken:0,armorFlash:0,armorTxtCd:0,stepTm:0,stepDir:1,stepCd:0,stepKind:null,warned:false,hurtTm:0,hurtZone:'mid',kdState:null,kdTm:0,kdKind:null,kdRot:0,kdVrot:0,kdBounced:0};
+  bossBanner={tagKey,tag:tagKey?T(tagKey):'BOSS APPEARS',type:stg.type,name:spec.name,sub:bTitle,col:stg.c,tm:90,maxTm:90};
+  Sound.playBgm(getBossBgm(curAct));
+}
+function enterBossRushRound(roundNo,keepHpKi=true){
+  bossRush.round=roundNo;
+  fi=bossRush.queue[roundNo-1];
+  st='P';
+  spawnQueue=[];spawnLeft=0;eliteLeft=0;wavePause=0;
+  ens=[];bs=null;door=0;branchMode=0;bgX=0;actBanner=95;bossBanner=null;epIntro=null;epCutin=null;
+  branchBannerAlpha=0;branchBannerFade=0;healItem=null;fxList=[];
+  dashGhosts=[];ultGhosts=[];enemyStepGhosts=[];sparkList=[];dustList=[];tm=24;warnSfxCd=0;
+  hitStop=0;parrySlowTm=0;parrySlowTick=0;deflectSlowTm=0;deflectSlowTick=0;bossKoSlowTm=0;bossKoSlowTick=0;
+  resetCamSlow();parryRing=null;
+  const keepHp=keepHpKi?Math.max(10,Math.min(100,p.hp)):100;
+  Object.assign(p,{x:80,y:305,vy:0,vx:0,hp:keepHp,iv:0,parryTm:0,parryCd:0,counterTm:0,parryHealReady:false,isCounterAnim:false,slipMode:false,dashTm:0,dashCd:0,dashDir:1,at:null,tm:0,ultTm:0,ultImpactDone:false,g:1,flyDir:0,flyCd:0,flyLandLag:0,flyUsed:false,speech:'',speechTm:0,hurtTm:0,hurtZone:'mid',kdState:null,kdTm:0,kdKind:null,kdRot:0,kdVrot:0,kdBounced:0,dying:0});
+  pHud={hpTrail:keepHp,trailHold:0,shakeTm:0,healFlashTm:0};bsHud={hpTrail:0,trailHold:0,shakeTm:0,ref:null};
+  devJump.value=String(fi);
+  fl.innerText=getBossRushFlText();
+  spawnStageBoss();
+  hud();
+}
+function startBossRush(){
+  resetTutState();noviceEscStage=0;heliTakeoffTm=0;
+  oHelp?.classList.add('hide');oCtrl?.classList.add('hide');oVault?.classList.add('hide');paused=0;
+  o2.classList.add('hide');oEnd.classList.add('hide');
+  transFade=null;resetCamSlow();
+  diffIdx=2;runContinuesUsed=0;sc=0;p.ki=0;p.hp=100;
+  const r1=[0,1,2][Math.floor(Math.random()*3)];
+  const r2=[3,4,5][Math.floor(Math.random()*3)];
+  const r3=[6,7,8][Math.floor(Math.random()*3)];
+  bossRush.active=true;bossRush.round=1;bossRush.queue=[r1,r2,r3,11];bossRush.route=null;bossRush.coins=1;bossRush.usedCoin=false;
+  coins=1;
+  enterBossRushRound(1,false);
 }
 function getCurrentGateType(){
   if(noviceEscStage>0||(fls[fi]&&fls[fi].gateType==='branch'&&diffIdx===0))return 'escape';
@@ -1111,7 +1467,7 @@ function startNoviceEscapeRoom(roomNo){
   hud();
 }
 function enterNoviceHelipad(keepFade=false){
-  resetTutState();noviceEscStage=0;heliTakeoffTm=0;
+  resetTutState();resetBossRushState();noviceEscStage=0;heliTakeoffTm=0;
   st='EP_NOVICE';spawnLeft=0;spawnQueue=[];wavePause=0;eliteLeft=0;warnSfxCd=0;ens=[];bs=null;door=0;branchMode=0;branchBannerAlpha=0;branchBannerFade=0;bossBanner=null;epCutin=null;actBanner=0;flashTm=0;shk=0;if(!keepFade)transFade=null;epTimer=0;epFade=0;epEndingNext=null;healItem=null;fxList=[];dashGhosts=[];ultGhosts=[];enemyStepGhosts=[];sparkList=[];dustList=[];hitStop=0;parrySlowTm=0;parrySlowTick=0;deflectSlowTm=0;deflectSlowTick=0;bossKoSlowTm=0;bossKoSlowTick=0;resetCamSlow();parryRing=null;
   k.ArrowLeft=0;k.ArrowRight=0;k.ArrowUp=0;k.ArrowDown=0;
   Sound.playBgm('ending_dream');
@@ -1125,7 +1481,7 @@ function enterNoviceHelipad(keepFade=false){
 }
 
 function enterEpilogue(type,keepFade=false){
-  resetTutState();noviceEscStage=0;heliTakeoffTm=0;
+  resetTutState();resetBossRushState();noviceEscStage=0;heliTakeoffTm=0;
   st=type;spawnLeft=0;spawnQueue=[];wavePause=0;eliteLeft=0;warnSfxCd=0;ens=[];bs=null;door=0;branchMode=0;branchBannerAlpha=0;branchBannerFade=0;bossBanner=null;epCutin=null;actBanner=0;flashTm=0;shk=0;if(!keepFade)transFade=null;epTimer=0;epFade=0;epEndingNext=null;healItem=null;fxList=[];dashGhosts=[];ultGhosts=[];enemyStepGhosts=[];sparkList=[];dustList=[];hitStop=0;parrySlowTm=0;parrySlowTick=0;deflectSlowTm=0;deflectSlowTick=0;bossKoSlowTm=0;bossKoSlowTick=0;resetCamSlow();parryRing=null;
   k.ArrowLeft=0;k.ArrowRight=0;k.ArrowUp=0;k.ArrowDown=0;
   Sound.playBgm(type==='EP_DREAM'?'ending_dream':'ending_legend');
@@ -1147,7 +1503,7 @@ function enterEpilogue(type,keepFade=false){
 }
 
 function jumpStage(val){
-  resetTutState();noviceEscStage=0;heliTakeoffTm=0;
+  resetTutState();resetBossRushState();noviceEscStage=0;heliTakeoffTm=0;
   o2.classList.add('hide');oEnd.classList.add('hide');toggleCtrl(false);toggleHelp(false);transFade=null;resetCamSlow();
   if(val==='BRANCH'){
     fi=11;setF(false);actBanner=0;bossBanner=null;st='P';spawnLeft=0;spawnQueue=[];wavePause=0;eliteLeft=0;branchMode=1;p.x=382;p.f=1;Sound.stopBgm();
@@ -1163,7 +1519,7 @@ function hud(){
   const df=DIFFS[diffIdx];
   document.getElementById('sc').innerText=sc;
   if(sc>hi){hi=sc;localStorage.setItem('sh',hi);document.getElementById('hi').innerText=hi}
-  dfHud.innerText=T(df.nameKey);dfHud.style.color=df.col;cnEl.innerText=coins;
+  dfHud.innerText=T(df.nameKey);dfHud.style.color=df.col;cnEl.innerText=bossRush.active?bossRush.coins:coins;
   ultBtns.forEach(b=>b.classList.toggle('rdy',p.ki>=100));
   syncDojoOverlays();
   if(st==='TITLE'){
@@ -1171,7 +1527,9 @@ function hud(){
     return;
   }
   if(st==='O'){
-    if(coins>0)btnCont.innerText=T('game.btn.continue',{n:coins});
+    if(bossRush.active){
+      if(bossRush.coins>0)btnCont.innerText=T('rush.btn.continue');
+    }else if(coins>0)btnCont.innerText=T('game.btn.continue',{n:coins});
     return;
   }
   if(st!=='P')return;
@@ -1184,6 +1542,14 @@ function hud(){
     fl.innerText=T('dojo.title.tutorial');
     const stepKey='hud.dt.tut.'+Math.min(6,Math.max(1,tut.step));
     document.getElementById('dt').innerText=(tut.doorBroken||tut.skipDashTm>0)?'ENTER THE DRAGON!':T(stepKey);
+    return;
+  }
+  if(bossRush.active){
+    fl.innerText=branchMode?T('branch.fl'):getBossRushFlText();
+    let rt=T('rush.dt',{c:bossRush.coins});
+    if(branchMode)rt=T('hud.dt.branch');
+    else if(door)rt+=`  |  ${T('hud.dt.door',{gate:getCurrentGateLabel()})}`;
+    document.getElementById('dt').innerText=rt;
     return;
   }
   let t=T('hud.dt.enemies',{n:spawnLeft+ens.length});
@@ -1257,11 +1623,17 @@ function handleUp(){
   if(epCutin){closeEpCutin();return;}
   if(st==='P'){
     if(branchMode){
-      if(p.x<120){const prevA=Math.max(branchBannerAlpha,0.85);branchMode=0;startStageTransition(()=>{fi=12;setF(true);branchBannerFade=prevA;});return;}
-      if(p.x>640){const prevA=Math.max(branchBannerAlpha,0.85);branchMode=0;startStageTransition(()=>{fi=15;setF(true);branchBannerFade=prevA;});return;}
+      if(bossRush.active){
+        if(p.x<120){const prevA=Math.max(branchBannerAlpha,0.85);branchMode=0;bossRush.route='dream';bossRush.queue=bossRush.queue.slice(0,4).concat([12,13,14]);startStageTransition(()=>{enterBossRushRound(5,true);branchBannerFade=prevA;});return;}
+        if(p.x>640){const prevA=Math.max(branchBannerAlpha,0.85);branchMode=0;bossRush.route='legend';bossRush.queue=bossRush.queue.slice(0,4).concat([15,16,17]);startStageTransition(()=>{enterBossRushRound(5,true);branchBannerFade=prevA;});return;}
+      }else{
+        if(p.x<120){const prevA=Math.max(branchBannerAlpha,0.85);branchMode=0;startStageTransition(()=>{fi=12;setF(true);branchBannerFade=prevA;});return;}
+        if(p.x>640){const prevA=Math.max(branchBannerAlpha,0.85);branchMode=0;startStageTransition(()=>{fi=15;setF(true);branchBannerFade=prevA;});return;}
+      }
     }
     if(door&&p.x>640){
       const gt=fls[fi].gateType;door=0;
+      if(bossRush.active){startStageTransition(()=>enterBossRushRound(bossRush.round+1,true));return;}
       if(noviceEscStage===1){startStageTransition(()=>startNoviceEscapeRoom(2));return;}
       if(noviceEscStage===2){startStageTransition(()=>startNoviceEscapeRoom(3));return;}
       if(noviceEscStage===3){startStageTransition(()=>enterNoviceHelipad(true));return;}
@@ -5304,6 +5676,46 @@ function drawFinalEnding(){
   }
 }
 
+function drawBossRushEnding(){
+  const bg=c.createLinearGradient(0,0,0,450);
+  bg.addColorStop(0,'#090d16');bg.addColorStop(0.55,'#1e1b2e');bg.addColorStop(1,'#020617');
+  c.fillStyle=bg;c.fillRect(0,0,800,450);
+  for(let i=0;i<26;i++){
+    const ex=(i*97+frm*0.6)%800;
+    const ey=450-((i*53+frm*1.1)%450);
+    c.globalAlpha=0.25+0.45*Math.abs(Math.sin(frm*0.05+i));
+    c.fillStyle=i%2===0?'#fbbf24':'#f97316';
+    c.beginPath();c.arc(ex,ey,2.2,0,7);c.fill();
+  }
+  c.globalAlpha=1;
+  c.save();
+  c.strokeStyle='#fbbf24';c.lineWidth=2;
+  c.strokeRect(110,58,580,290);
+  c.strokeStyle='rgba(251,191,36,0.35)';c.lineWidth=1;
+  c.strokeRect(118,66,564,274);
+  c.textAlign='center';
+  c.fillStyle='#fde68a';c.font='900 42px serif';
+  c.fillText('BOSS RUSH CLEAR!',400,132);
+  const routeKey=bossRush.route==='dream'?'rush.end.routeDream':'rush.end.routeLegend';
+  c.fillStyle=bossRush.route==='dream'?'#fef08a':'#38bdf8';c.font='bold 18px sans-serif';
+  c.fillText(T(routeKey),400,176);
+  c.fillStyle=bossRush.usedCoin?'#cbd5e1':'#4ade80';c.font='bold 16px sans-serif';
+  c.fillText(T(bossRush.usedCoin?'rush.end.usedCoin':'rush.end.noCoin'),400,214);
+  const tCnt=getBossRushTrophyCount();
+  c.fillStyle='#fbbf24';c.font='bold 16px sans-serif';
+  c.fillText(T('rush.end.trophies',{n:tCnt}),400,264);
+  const tr=save.bossRushTrophies||{};
+  const keys=['r1','r2','r3','r4','d1','d2','d3','l1','l2','l3'];
+  keys.forEach((k0,idx)=>{
+    const px=256+idx*32,py=292,on=!!tr[k0];
+    c.fillStyle=on?'#fbbf24':'rgba(51,65,85,0.65)';
+    c.strokeStyle=on?'#fef08a':'#475569';
+    c.lineWidth=1.5;
+    c.beginPath();c.roundRect(px-10,py-10,20,20,5);c.fill();c.stroke();
+  });
+  c.restore();
+}
+
 function drawWoodenDummyProp(dx,baseY){
   c.save();
   // 하단 십자 목재 받침대
@@ -5600,6 +6012,7 @@ function drawTutorialHud(){
 
 // === [7. 메인 게임 루프] ===
 function loop(){
+  if(oVault&&!oVault.classList.contains('hide')){vaultFrm++;drawVaultTrophyTree();}
   if(paused){requestAnimationFrame(loop);return;}
   const frozen=(st==='P'&&hitStop>0);
   if(frozen)hitStop--;else frm++;
@@ -5613,6 +6026,7 @@ function loop(){
   else if(st==='EP_LEGEND'){drawLegendEpilogue();}
   else if(st==='EP_NOVICE'){drawNoviceHelipad();}
   else if(st==='END_NOVICE'){drawEscapeEnding();}
+  else if(st==='END_BOSSRUSH'){drawBossRushEnding();}
   else if(st==='END_DREAM'||st==='END_LEGEND'){drawFinalEnding();}
   else if(st==='P'||st==='O'){
     const curAct=fls[fi].act,df=DIFFS[diffIdx];
@@ -5663,8 +6077,15 @@ function loop(){
         if(p.kdState==='ground'){
           if(--p.dying<=0){
             st='O';parrySlowTm=0;parrySlowTick=0;deflectSlowTm=0;deflectSlowTick=0;resetCamSlow();parryRing=null;Sound.playBgm('gameover');document.getElementById('fs').innerText=sc;
-            if(coins>0){btnCont.classList.remove('hide');btnCont.innerText=T('game.btn.continue',{n:coins});}
-            else btnCont.classList.add('hide');
+            if(bossRush.active){
+              if(bossRush.coins>0){btnCont.classList.remove('hide');btnCont.innerText=T('rush.btn.continue');}
+              else btnCont.classList.add('hide');
+              if(btnRushRetry)btnRushRetry.classList.remove('hide');
+            }else{
+              if(coins>0){btnCont.classList.remove('hide');btnCont.innerText=T('game.btn.continue',{n:coins});}
+              else btnCont.classList.add('hide');
+              if(btnRushRetry)btnRushRetry.classList.add('hide');
+            }
             o2.classList.remove('hide');
           }
         }else{p.dying=Math.max(34,p.dying-1);}
@@ -5736,16 +6157,8 @@ function loop(){
             healItem={x:460,y:344,w:32,h:32,act:4};
             door=1;
             hud();
-          }else if(noviceEscStage===0){
-            const stg=fls[fi],bw=stg.type==='kareem'?52:(stg.type==='bolo'||stg.type==='antonio'?48:44),bh=stg.type==='kareem'?108:92;
-            const prof=getBossProfile(fi,stg.type),tier=BOSS_TIER_STATS[prof.tier]||BOSS_TIER_STATS.normal;
-            const bHp=Math.round((135+effFi*16)*df.hpMul*tier.hpMul);
-            const spec=BOSS_PORTRAITS[stg.type]||BOSS_PORTRAITS.foreman;
-            const bTitle=getBossTitle(stg.type)||spec.title;
-            const tagKey=curAct>=5?(curAct===5?'boss.banner.dream':'boss.banner.legend'):null;
-            bs={x:670,y:380-bh,w:bw,h:bh,hp:bHp,m:bHp,f:-1,at:0,atMax:df.bossWindup+6,cd:0,vx:0,vy:0,stun:0,hitCd:0,gd:0,comboCnt:0,parryCd:0,sigCd:0,sigRecoverTm:0,sigRecoverBoost:false,counterStanceTm:0,phantomTm:0,phantomDir:1,unblockWarned:false,type:stg.type,speechKey:'stg.'+fi+'.intro',speech:getBossLine(fi,'intro'),speechTm:150,dying:0,atkKind:'normal',comboLeft:0,backstepPending:false,counterPending:false,profile:prof,tier,phase2:false,phase2Tm:0,hitStreak:0,streakDecayTm:0,guardHits:0,armorBroken:0,armorFlash:0,armorTxtCd:0,stepTm:0,stepDir:1,stepCd:0,stepKind:null,warned:false,hurtTm:0,hurtZone:'mid',kdState:null,kdTm:0,kdKind:null,kdRot:0,kdVrot:0,kdBounced:0};
-            bossBanner={tagKey,tag:tagKey?T(tagKey):'BOSS APPEARS',type:stg.type,name:spec.name,sub:bTitle,col:stg.c,tm:90,maxTm:90};
-            Sound.playBgm(getBossBgm(curAct));
+          }else if(noviceEscStage===0&&!bossRush.active){
+            spawnStageBoss();
             hud();
           }
         }
@@ -5935,13 +6348,37 @@ function loop(){
           if(bs.dying<=0){
             const dropX=Math.max(180,Math.min(580,bs.x));
             bs=null;sc+=600;p.ki=Math.min(100,p.ki+15);bossKoSlowTm=0;bossKoSlowTick=0;
-            healItem={x:dropX,y:344,w:32,h:32,act:curAct};
-            if(noviceEscStage===3){door=1;}
-            else if(fls[fi].gateType==='branch'){
-              if(diffIdx===0){branchMode=0;door=1;}
-              else{branchMode=1;p.x=382;p.f=1;healItem.x=445;fl.innerText=T('branch.fl');}
-            }else door=1;
-            hud();
+            if(bossRush.active){
+              recordBossRushTrophy(bossRush.round,bossRush.route);
+              if(bossRush.round>=7){
+                unlockBossRushClear();
+                if(!bossRush.usedCoin){save.clears.noContinue=true;grantAchievement('undefeated');persistSave();syncVaultUI();}
+                st='END_BOSSRUSH';
+                Sound.playBgm(bossRush.route==='dream'?'ending_dream':'ending_legend');
+                oEnd.classList.remove('hide');
+                fl.innerText=T('rush.end.fl');
+                document.getElementById('dt').innerText=T('rush.end.dt');
+                syncDojoOverlays();
+              }else{
+                const maxHp=p.maxHp||100,beforeHp=p.hp;
+                p.hp=Math.min(maxHp,p.hp+45);
+                pHud.hpTrail=Math.max(pHud.hpTrail,p.hp);
+                if(p.hp>beforeHp)pHud.healFlashTm=18;
+                Sound.sfxHeal();
+                addFx(p.x+18,p.y-12,'+45 HP!','#4ade80');
+                if(bossRush.round===4){branchMode=1;p.x=382;p.f=1;fl.innerText=T('branch.fl');}
+                else door=1;
+                hud();
+              }
+            }else{
+              healItem={x:dropX,y:344,w:32,h:32,act:curAct};
+              if(noviceEscStage===3){door=1;}
+              else if(fls[fi].gateType==='branch'){
+                if(diffIdx===0){branchMode=0;door=1;}
+                else{branchMode=1;p.x=382;p.f=1;healItem.x=445;fl.innerText=T('branch.fl');}
+              }else door=1;
+              hud();
+            }
           }
         }else{
           if(enemyStep){
@@ -6277,9 +6714,9 @@ function loop(){
       actBanner--;
       c.save();c.globalAlpha=al;
       c.fillStyle='rgba(2,6,23,0.72)';c.beginPath();c.roundRect(220,62,360,44,22);c.fill();
-      c.fillStyle=noviceEscStage>0?'#ef4444':fls[fi].c;c.fillRect(240,83,16,2.5);c.fillRect(544,83,16,2.5);
+      c.fillStyle=noviceEscStage>0?'#ef4444':(bossRush.active?'#fbbf24':fls[fi].c);c.fillRect(240,83,16,2.5);c.fillRect(544,83,16,2.5);
       c.fillStyle='#94a3b8';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText('ZONE TRANSITION',400,76);
-      c.fillStyle='#fef3c7';c.font='bold 15px sans-serif';c.fillText(noviceEscStage>0?T('esc.zone.'+noviceEscStage):getStageLoc(fi),400,97,320);
+      c.fillStyle='#fef3c7';c.font='bold 15px sans-serif';c.fillText(noviceEscStage>0?T('esc.zone.'+noviceEscStage):(bossRush.active?T('rush.banner',{r:bossRush.round,name:getStageLoc(fi)}):getStageLoc(fi)),400,97,320);
       c.restore();
     }
     drawBossBanner();
@@ -6309,13 +6746,16 @@ if(window.SbdLang){
     renderActiveToast();
     hud();
     if(st==='P'&&!tut.active){
-      fl.innerText=noviceEscStage>0?T('esc.fl.'+noviceEscStage):(branchMode?T('branch.fl'):getStageName(fi));
+      fl.innerText=bossRush.active?(branchMode?T('branch.fl'):getBossRushFlText()):(noviceEscStage>0?T('esc.fl.'+noviceEscStage):(branchMode?T('branch.fl'):getStageName(fi)));
       if(bs&&bs.speechKey)bs.speech=T(bs.speechKey);
       if(bossBanner){
         if(bossBanner.tagKey)bossBanner.tag=T(bossBanner.tagKey);
         if(bossBanner.titleKey)bossBanner.sub=T(bossBanner.titleKey);
         else if(bossBanner.type)bossBanner.sub=getBossTitle(bossBanner.type);
       }
+    }else if(st==='END_BOSSRUSH'){
+      fl.innerText=T('rush.end.fl');
+      document.getElementById('dt').innerText=T('rush.end.dt');
     }else if(st==='EP_DREAM'){
       fl.innerText=T('ep.dream.fl');
       document.getElementById('dt').innerText=T('ep.dream.dt');
