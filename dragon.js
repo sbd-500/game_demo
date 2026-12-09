@@ -192,12 +192,28 @@ function getBossTitle(type){return (type&&BOSS_PORTRAITS[type])?T('boss.'+type+'
 function getBossLine(stageIdx,kind){return fls[stageIdx]?T('stg.'+stageIdx+'.'+kind):'';}
 function getBossP2Key(type){return (type&&BOSS_PORTRAITS[type])?('boss.'+type+'.p2'):'boss.default.p2';}
 function getBossP2Line(type){return T(getBossP2Key(type));}
+const DEV_JUMP_LABEL_KEYS={
+  BRANCH:'devJump.branch',
+  EP_DREAM:'devJump.epDream',
+  EP_LEGEND:'devJump.epLegend',
+  CS_ACT1_INTRO:'devJump.cs.act1',
+  CS_ACT2_VOYAGE:'devJump.cs.act2',
+  CS_ACT3_FLIGHT:'devJump.cs.act3',
+  CS_ACT4_ISLAND:'devJump.cs.act4',
+  CS_ACT4_BRANCH:'devJump.cs.branch',
+  CS_ACT4_KIDNAP:'devJump.cs.kidnap',
+  ESC_1:'devJump.esc.1',
+  ESC_2:'devJump.esc.2',
+  ESC_3:'devJump.esc.3',
+  EP_NOVICE:'devJump.epNovice'
+};
 function syncDevJumpLabels(){
   if(!devJump)return;
+  Array.from(devJump.querySelectorAll('optgroup')).forEach(og=>{
+    if(og.dataset.grpKey)og.label=T(og.dataset.grpKey);
+  });
   Array.from(devJump.options).forEach(op=>{
-    if(op.value==='BRANCH')op.textContent=T('devJump.branch');
-    else if(op.value==='EP_DREAM')op.textContent=T('devJump.epDream');
-    else if(op.value==='EP_LEGEND')op.textContent=T('devJump.epLegend');
+    if(DEV_JUMP_LABEL_KEYS[op.value])op.textContent=T(DEV_JUMP_LABEL_KEYS[op.value]);
     else{
       const idx=parseInt(op.value,10);
       if(!Number.isNaN(idx)&&fls[idx])op.textContent=`${idx+1}. ${getStageName(idx)}`;
@@ -205,11 +221,42 @@ function syncDevJumpLabels(){
   });
 }
 
-fls.forEach((f,i)=>{const op=document.createElement('option');op.value=String(i);op.textContent=`${i+1}. ${f.n}`;devJump.appendChild(op);});
-[{v:'BRANCH',t:'★ [대분기점] 거울의 방 (꿈 vs 전설)'},{v:'EP_DREAM',t:'★ [에필로그 A] 꿈의 길 (린다 & 어린 브랜든)'},{v:'EP_LEGEND',t:'★ [에필로그 B] 전설의 길 (성인 브랜든 & 무덤)'}].forEach(x=>{
-  const op=document.createElement('option');op.value=x.v;op.textContent=x.t;devJump.appendChild(op);
-});
-syncDevJumpLabels();
+(function buildDevJumpSelect(){
+  if(!devJump)return;
+  devJump.innerHTML='';
+  const addGroup=(grpKey,items)=>{
+    const og=document.createElement('optgroup');
+    og.dataset.grpKey=grpKey;
+    og.label=T(grpKey);
+    items.forEach(([v,t])=>{
+      const op=document.createElement('option');
+      op.value=v;op.textContent=t;
+      og.appendChild(op);
+    });
+    devJump.appendChild(og);
+  };
+  addGroup('devJump.grp.stages',fls.map((f,i)=>[String(i),`${i+1}. ${f.n}`]));
+  addGroup('devJump.grp.cutscenes',[
+    ['CS_ACT1_INTRO','🎬 [컷씬 1] 1막 제빙 공장 입구 (당산대형)'],
+    ['CS_ACT2_VOYAGE','🎬 [컷씬 2] 1→2막 홍콩행 연락선'],
+    ['CS_ACT3_FLIGHT','🎬 [컷씬 3] 2→3막 로마행 여객기'],
+    ['CS_ACT4_ISLAND','🎬 [컷씬 4] 3→4막 비밀의 섬 정크선'],
+    ['CS_ACT4_BRANCH','🎬 [컷씬 5] 4막 거울의 방 대분기점'],
+    ['CS_ACT4_KIDNAP','🎬 [컷씬 6] 4막 입문 · 린다 납치 추격']
+  ]);
+  addGroup('devJump.grp.noviceEsc',[
+    ['ESC_1','🚨 [입문 탈출] 비상 터미널 1구역'],
+    ['ESC_2','🚨 [입문 탈출] 비상 터미널 2구역'],
+    ['ESC_3','🚨 [입문 탈출] 비상 터미널 3구역 (문지기)'],
+    ['EP_NOVICE','🚁 [입문 에필로그] 옥상 헬기장 (린다 구출)']
+  ]);
+  addGroup('devJump.grp.epilogues',[
+    ['BRANCH','★ [대분기점] 거울의 방 (꿈 vs 전설)'],
+    ['EP_DREAM','★ [에필로그 A] 꿈의 길 (린다 & 어린 브랜든)'],
+    ['EP_LEGEND','★ [에필로그 B] 전설의 길 (성인 브랜든 & 무덤)']
+  ]);
+  syncDevJumpLabels();
+})();
 
 let st='TITLE',sc=0,hi=+localStorage.getItem('sh')||0,fi=0,spawnLeft=0,spawnQueue=[],wavePause=0,ens=[],bs=null,tm=0,frm=0,paused=0,isFs=0;
 let diffIdx=1,coins=3,door=0,branchMode=0,noviceEscStage=0,heliTakeoffTm=0,runContinuesUsed=0,cutscene=null,shk=0,bgX=0,actBanner=0,introDoorTm=0,flashTm=0;
@@ -1504,14 +1551,60 @@ function enterEpilogue(type,keepFade=false){
 
 function jumpStage(val){
   cutscene=null;resetTutState();resetBossRushState();noviceEscStage=0;heliTakeoffTm=0;
-  o2.classList.add('hide');oEnd.classList.add('hide');toggleCtrl(false);toggleHelp(false);transFade=null;resetCamSlow();
+  o2.classList.add('hide');oEnd.classList.add('hide');oVault?.classList.add('hide');toggleCtrl(false);toggleHelp(false);transFade=null;resetCamSlow();
+  const clearStageEntities=()=>{ens=[];bs=null;door=0;branchMode=0;spawnLeft=0;spawnQueue=[];wavePause=0;eliteLeft=0;healItem=null;};
   if(val==='BRANCH'){
     fi=11;setF(false);actBanner=0;bossBanner=null;st='P';spawnLeft=0;spawnQueue=[];wavePause=0;eliteLeft=0;branchMode=1;p.x=382;p.f=1;Sound.stopBgm();
     healItem={x:445,y:344,w:32,h:32,act:4};
+    devJump.value='BRANCH';
     fl.innerText=T('branch.fl');
     document.getElementById('dt').innerText=T('branch.dt.jump');
   }else if(val==='EP_DREAM'||val==='EP_LEGEND'){enterEpilogue(val);}
-  else{fi=parseInt(val,10);setF(false);st='P';if(fls[fi].act<5){spawnQueue=buildStageWaveQueue(fi,diffIdx,true);spawnLeft=spawnQueue.length;eliteLeft=spawnQueue.filter(u=>u.isElite).length;wavePause=0;tm=24;}hud();}
+  else if(val==='CS_ACT1_INTRO'){
+    clearStageEntities();fi=0;Sound.stopBgm();
+    playCutscene('act1_intro',()=>reset());
+    devJump.value=val;
+  }else if(val==='CS_ACT2_VOYAGE'){
+    clearStageEntities();fi=2;Sound.stopBgm();
+    playCutscene('act2_voyage',()=>{fi=3;st='P';setF(false);});
+    devJump.value=val;
+  }else if(val==='CS_ACT3_FLIGHT'){
+    clearStageEntities();fi=5;Sound.stopBgm();
+    playCutscene('act3_flight',()=>{fi=6;st='P';setF(false);});
+    devJump.value=val;
+  }else if(val==='CS_ACT4_ISLAND'){
+    clearStageEntities();fi=8;Sound.stopBgm();
+    playCutscene('act4_island',()=>{fi=9;st='P';setF(false);});
+    devJump.value=val;
+  }else if(val==='CS_ACT4_BRANCH'){
+    clearStageEntities();fi=11;Sound.stopBgm();
+    playCutscene('act4_branch',()=>{
+      st='P';branchMode=1;p.x=382;p.f=1;
+      Object.assign(p,{y:305,vy:0,vx:0,g:1,mv:0,at:null,tm:0,ultTm:0,dashTm:0,parryTm:0});
+      healItem={x:445,y:344,w:32,h:32,act:4};
+      fl.innerText=T('branch.fl');
+      hud();
+    });
+    devJump.value=val;
+  }else if(val==='CS_ACT4_KIDNAP'){
+    clearStageEntities();fi=11;diffIdx=0;Sound.stopBgm();
+    playCutscene('act4_novice_kidnap',()=>{startNoviceEscapeRoom(1);});
+    devJump.value=val;
+  }else if(val==='ESC_1'||val==='ESC_2'||val==='ESC_3'){
+    diffIdx=0;
+    startNoviceEscapeRoom(parseInt(val.slice(4),10));
+    devJump.value=val;
+  }else if(val==='EP_NOVICE'){
+    diffIdx=0;
+    enterNoviceHelipad(false);
+    devJump.value=val;
+  }else{
+    const idx=parseInt(val,10);
+    if(Number.isNaN(idx)||!fls[idx])return;
+    fi=idx;setF(false);st='P';
+    if(fls[fi].act<5){spawnQueue=buildStageWaveQueue(fi,diffIdx,true);spawnLeft=spawnQueue.length;eliteLeft=spawnQueue.filter(u=>u.isElite).length;wavePause=0;tm=24;}
+    hud();
+  }
   devJump.blur();
 }
 

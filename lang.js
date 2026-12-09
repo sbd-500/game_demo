@@ -431,7 +431,23 @@
       'cs.branch.mono':'부서진 거울 너머… 내가 마주할 진실은 어느 쪽인가.',
       'cs.kidnap.linda':'드래곤!!',
       'cs.kidnap.guard':'옥상 헬기로 데려가라!',
-      'cs.kidnap.hero':'!!'
+      'cs.kidnap.hero':'!!',
+
+      // 15-2 devJump Optgroups & Direct Cutscene/Escape Jumps
+      'devJump.grp.stages':'── 스테이지 (1~4막 · 에필로그) ──',
+      'devJump.grp.cutscenes':'── 스토리 컷씬 (6종) ──',
+      'devJump.grp.noviceEsc':'── 입문 전용 탈출 구간 ──',
+      'devJump.grp.epilogues':'── 대분기점 · 에필로그 ──',
+      'devJump.cs.act1':'🎬 [컷씬 1] 1막 제빙 공장 입구 (당산대형)',
+      'devJump.cs.act2':'🎬 [컷씬 2] 1→2막 홍콩행 연락선',
+      'devJump.cs.act3':'🎬 [컷씬 3] 2→3막 로마행 여객기',
+      'devJump.cs.act4':'🎬 [컷씬 4] 3→4막 비밀의 섬 정크선',
+      'devJump.cs.branch':'🎬 [컷씬 5] 4막 거울의 방 대분기점',
+      'devJump.cs.kidnap':'🎬 [컷씬 6] 4막 입문 · 린다 납치 추격',
+      'devJump.esc.1':'🚨 [입문 탈출] 비상 터미널 1구역',
+      'devJump.esc.2':'🚨 [입문 탈출] 비상 터미널 2구역',
+      'devJump.esc.3':'🚨 [입문 탈출] 비상 터미널 3구역 (문지기)',
+      'devJump.epNovice':'🚁 [입문 에필로그] 옥상 헬기장 (린다 구출)'
     },
     en:{
       // Lobby (index.html)
@@ -861,7 +877,23 @@
       'cs.branch.mono':'Beyond the shattered glass... which truth awaits?',
       'cs.kidnap.linda':'Dragon!!',
       'cs.kidnap.guard':'Take her to the helipad!',
-      'cs.kidnap.hero':'!!'
+      'cs.kidnap.hero':'!!',
+
+      // 15-2 devJump Optgroups & Direct Cutscene/Escape Jumps
+      'devJump.grp.stages':'── Stages (Acts 1-4 & Epilogues) ──',
+      'devJump.grp.cutscenes':'── Story Cutscenes (6) ──',
+      'devJump.grp.noviceEsc':'── Novice Escape Sequence ──',
+      'devJump.grp.epilogues':'── Crossroads & Epilogues ──',
+      'devJump.cs.act1':'🎬 [Cutscene 1] Act 1 Ice Factory Gate',
+      'devJump.cs.act2':'🎬 [Cutscene 2] Act 1→2 Ferry to Hong Kong',
+      'devJump.cs.act3':'🎬 [Cutscene 3] Act 2→3 Flight to Rome',
+      'devJump.cs.act4':'🎬 [Cutscene 4] Act 3→4 Junk to Secret Island',
+      'devJump.cs.branch':'🎬 [Cutscene 5] Act 4 Hall of Mirrors Branch',
+      'devJump.cs.kidnap':'🎬 [Cutscene 6] Act 4 Novice · Linda Kidnapped',
+      'devJump.esc.1':'🚨 [Novice Escape] Emergency Terminal Sector 1',
+      'devJump.esc.2':'🚨 [Novice Escape] Emergency Terminal Sector 2',
+      'devJump.esc.3':'🚨 [Novice Escape] Emergency Terminal Sector 3 (Gatekeeper)',
+      'devJump.epNovice':'🚁 [Novice Epilogue] Rooftop Helipad (Linda Rescue)'
     }
   };
 
