@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Way of the Fist">
 <title>The Way of the Fist - SBD 아케이드</title>
-<link rel="stylesheet" href="dragon.css?v=19">
+<link rel="stylesheet" href="dragon.css?v=20">
 </head>
 <body>
 
@@ -43,7 +43,12 @@
 
   <div id="gc" class="wrap">
     <canvas id="cv" width="800" height="450"></canvas>
+    <button id="titleVaultBtn" class="title-vault-btn hide" onclick="onTitleVaultClick();document.activeElement?.blur?.()">🔒 보관소</button>
     <button id="titleLangBtn" class="title-lang-btn lang-btn hide" onclick="SbdLang.toggle();document.activeElement?.blur?.()">🌐 KR / EN</button>
+    <div id="achToast" class="ach-toast hide" aria-live="polite">
+      <div id="achToastHead" class="ach-toast-head"></div>
+      <div id="achToastBody" class="ach-toast-body"></div>
+    </div>
     <button id="titlePracBtn" class="title-prac-btn hide" data-i18n="game.btn.freeDojo" onclick="startPracticeDojo()">🥋 자유 수련장</button>
     <button id="tutSkipBtn" class="tut-skip-btn hide" data-i18n="game.btn.tutSkip" onclick="triggerDoorBreak(true)">⏭ 바로 출격 (ENTER)</button>
     <div id="pracBar" class="prac-bar hide">
@@ -136,6 +141,26 @@
     <div id="oEnd" class="ov hide" style="background:rgba(15,23,42,.35);justify-content:flex-end;padding-bottom:24px">
       <button class="btn" data-i18n="game.btn.toTitle" onclick="goTitle()">타이틀로 돌아가기</button>
     </div>
+
+    <!-- 무림 보관소 팝업 -->
+    <div id="oVault" class="ov hide">
+      <div class="help-box vault-box">
+        <h3 style="color:#fbbf24;margin:0 0 6px" data-i18n="vault.title">🏛️ 무림 보관소</h3>
+        <div class="vault-sec">
+          <div class="vault-sec-hd" data-i18n="vault.sec.medals">🎖️ 훈장 &amp; 호칭 장착</div>
+          <div id="vaultMedalsGrid" class="vault-grid"></div>
+        </div>
+        <div class="vault-sec">
+          <div class="vault-sec-hd" data-i18n="vault.sec.marks">✨ 머리 위 마크 장착</div>
+          <div id="vaultMarksGrid" class="vault-grid"></div>
+        </div>
+        <div class="vault-sec">
+          <div class="vault-sec-hd" data-i18n="vault.sec.modes">⚔️ 특수 모드 관문</div>
+          <div id="vaultModesGrid" class="vault-grid"></div>
+        </div>
+      </div>
+      <button class="btn" data-i18n="vault.btn.close" onclick="toggleVault(false)">닫기</button>
+    </div>
   </div>
 
   <!-- 일반 화면용 게임패드 (모바일 세로 모드에서도 십자키+원형 버튼 쾌적하게!) -->
@@ -164,8 +189,8 @@
   </div>
 </section>
 
-<script src="lang.js?v=2"></script>
+<script src="lang.js?v=4"></script>
 <script src="sound.js?v=6"></script>
-<script src="dragon.js?v=35"></script>
+<script src="dragon.js?v=37"></script>
 </body>
 </html>
