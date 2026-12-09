@@ -3278,7 +3278,7 @@ function drawHero(x,y,w,h,f,at,cr,mv,parryTm,ultTm,alpha=1,counterTm=0,dashTm=0,
     }
     c.restore();return;
   }
-  const sw=mv?Math.sin(frm*.35)*10:0,sp=STANCE_PRESETS.jkd,isP=at==='p',isK=at==='k',isHurt=!!(stateObj&&stateObj.hurtTm>0),isSlip=(parryTm>0&&!!(stateObj&&stateObj.slipMode));
+  const isCalm=!!(stateObj&&stateObj.calm),sw=mv?Math.sin(frm*.35)*10:0,sp=isCalm?STANCE_PRESETS.civilian:STANCE_PRESETS.jkd,isP=at==='p',isK=at==='k',isHurt=!!(stateObj&&stateObj.hurtTm>0),isSlip=(parryTm>0&&!!(stateObj&&stateObj.slipMode));
   const isCtrAnim=!!(stateObj&&stateObj.isCounterAnim),isCtrP=isP&&isCtrAnim,isCtrK=isK&&isCtrAnim;
   const isFlyLand=!cr&&!at&&!parryTm&&!isHurt&&!!(stateObj&&stateObj.flyLandLag>0),wArm=mv?Math.sin(frm*0.35):0;
   const stIdle=!cr&&!at&&!parryTm&&!isHurt&&!isFlyLand,isWalk=!!(mv&&stIdle),mot=getStanceMotion(sp,mv,!stIdle);
@@ -3356,6 +3356,9 @@ function drawHero(x,y,w,h,f,at,cr,mv,parryTm,ultTm,alpha=1,counterTm=0,dashTm=0,
   }else if(isK){
     drawJointedLimb(-7,uBy+4,-16,uBy+11,-21,uBy+19,6.0,4.6,3.5,'#ca8a04');
     drawFist(-21,uBy+19,3.5);
+  }else if(isCalm&&stIdle){
+    drawJointedLimb(-7,uBy+4,-7+sp.ba[0],uBy+4+sp.ba[1],-7+sp.ba[2],uBy+4+sp.ba[3],6.0,4.6,3.5,'#ca8a04');
+    drawHand(-7+sp.ba[2],uBy+4+sp.ba[3],sp.ba[4],'#fed7aa',3.4,sp.ba[5]);
   }else if(!isSlip&&!isP&&!stIdle){
     drawJointedLimb(-7,uBy+4,-13,uBy+14,-6,uBy+21,6.0,4.6,3.5,'#ca8a04');
     drawFist(-5,uBy+21,3.4);
@@ -3376,7 +3379,7 @@ function drawHero(x,y,w,h,f,at,cr,mv,parryTm,ultTm,alpha=1,counterTm=0,dashTm=0,
     }else if(isP&&!isCtrP){
       drawJointedLimb(-7,uBy+4,-13,uBy+13,9,uBy-1,5.8,4.4,3.4,'#ca8a04');
       drawFist(10,uBy-1,3.6);
-    }else if(stIdle){
+    }else if(stIdle&&!isCalm){
       drawJointedLimb(-8,uBy+4,-13-wArm*2.5,uBy+13+wArm*1.2,8-wArm*2.5,uBy-wArm*1.5,5.8,4.4,3.4,'#ca8a04');
       drawFist(9-wArm*2.5,uBy-wArm*1.5,3.5);
     }
@@ -4338,7 +4341,8 @@ function drawMinion(x,y,w,h,f,act,at,mv,stun,gd,atMax=20,isElite=false,stateObj=
   }
   const isKickStrike=isStrike&&atkStyle==='kick',isKickWind=isWindup&&atkStyle==='kick',isPunchStrike=isStrike&&!isKickStrike&&!isWepStrike;
   const isHeavy=mType==='heavy';
-  const sp=STANCE_PRESETS[look.stance]||STANCE_PRESETS.power,mot=getStanceMotion(sp,mv,isAct||isStep),rp=isRise?getRisePose(stateObj,by+27,-26):null,wp=isWalk?getWalkLegPose(frm*0.35,by+27+mot.byOff,12):null;
+  const isCalm=!!(stateObj&&stateObj.calm);
+  const sp=isCalm?STANCE_PRESETS.civilian:(STANCE_PRESETS[look.stance]||STANCE_PRESETS.power),mot=getStanceMotion(sp,mv,isAct||isStep),rp=isRise?getRisePose(stateObj,by+27,-26):null,wp=isWalk?getWalkLegPose(frm*0.35,by+27+mot.byOff,12):null;
   const stSway=isStun?Math.sin(frm*0.22):0;
   const hipY=isRise?rp.hipY:(isWalk?wp.hipY:(isChargeRush?by+32:(isStep?(isStepFwd?by+34:by+31):(isGuard?by+31:(isStun?by+32:(by+27+mot.byOff))))));
   const bodyX=isRise?rp.bodyX:(isChargeRush?8:(isStep?(isStepFwd?4:-4):(isGuard?-2:(isStun?stSway*2.5:(mot.bx+(isKD?0:(isHurt?(hurtMid?-6:-3):(isWindup?(isHeavy?-7:-4):(isKickStrike?-7:((isPunchStrike||isWepStrike)?(isHeavy?10:(isWepStrike?8:7)):0))))))))));
@@ -5717,12 +5721,45 @@ function drawCutscene(){
   const easeOut=t=>1-Math.pow(1-t,3);
 
   if(id==='act1_intro'){
-    drawBg(0);
-    // 제빙 공장 대형 나무 출입문 & 사람 형상 관통 구멍 연출 (당산대형 오마주)
+    // 컷씬 전용 제빙 공장 외부 야경 (좌~중앙 야외 + 우측 공장 외벽 & 매립 나무문)
+    const sky=c.createLinearGradient(0,0,0,380);
+    sky.addColorStop(0,'#040914');sky.addColorStop(0.65,'#0b162a');sky.addColorStop(1,'#14223b');
+    c.fillStyle=sky;c.fillRect(0,0,586,380);
+    for(let i=0;i<24;i++){c.fillStyle='rgba(226,232,240,0.62)';c.fillRect((i*67)%560,48+(i*31)%145,2,2);}
+    // 원경 공장 지붕 & 굴뚝 실루엣
+    c.fillStyle='#0a1222';
+    c.fillRect(36,246,195,134);c.fillRect(228,268,140,112);c.fillRect(374,238,165,142);
+    c.beginPath();c.moveTo(36,246);c.lineTo(100,214);c.lineTo(165,246);c.lineTo(230,214);c.lineTo(231,246);c.closePath();c.fill();
+    c.fillRect(88,162,20,58);c.fillRect(420,148,24,92);
+    c.fillStyle='rgba(148,163,184,0.16)';
+    c.beginPath();c.arc(102,150,12,0,7);c.arc(438,132,14,0,7);c.fill();
+    // 야외 콘크리트 지면
+    c.fillStyle='#1e293b';c.fillRect(0,380,800,70);
+    c.fillStyle='#334155';c.fillRect(0,378,800,5);
+    c.strokeStyle='rgba(15,23,42,0.5)';c.lineWidth=1.5;
+    for(let gx=40;gx<800;gx+=95){c.beginPath();c.moveTo(gx,383);c.lineTo(gx-18,450);c.stroke();}
+    // 우측 공장 외벽 (x=585~800) & 간판/외부 벽등
+    c.fillStyle='#1e293b';c.fillRect(585,44,215,336);
+    c.fillStyle='#283548';c.fillRect(592,48,208,328);
+    c.strokeStyle='#0f172a';c.lineWidth=1.5;
+    for(let wy=96;wy<380;wy+=46){c.beginPath();c.moveTo(585,wy);c.lineTo(800,wy);c.stroke();}
+    c.fillStyle='#0f172a';c.fillRect(580,44,14,336);c.fillRect(764,44,16,336);
+    // 공장 상단 간판 & 외부 벽등 1개 + 원뿔 빛
+    c.fillStyle='#0b1324';c.strokeStyle='#38bdf8';c.lineWidth=1.5;
+    c.fillRect(612,92,130,28);c.strokeRect(612,92,130,28);
+    c.fillStyle='#bae6fd';c.font='bold 11px sans-serif';c.textAlign='center';
+    c.fillText('ICE FACTORY',677,110);
+    c.fillStyle='#334155';c.fillRect(671,126,12,6);
+    c.fillStyle='#e0f2fe';c.beginPath();c.arc(677,134,5,0,Math.PI);c.fill();
+    const lg=c.createLinearGradient(677,134,677,260);
+    lg.addColorStop(0,'rgba(224,242,254,0.16)');lg.addColorStop(1,'rgba(56,189,248,0)');
+    c.fillStyle=lg;c.beginPath();c.moveTo(667,134);c.lineTo(687,134);c.lineTo(748,265);c.lineTo(606,265);c.closePath();c.fill();
+
+    // 외벽에 매립된 대형 나무 출입문 & 사람 형상 관통 구멍 연출 (당산대형 오마주)
     const dx=618,dy=178,dw=118,dh=202;
     const smashed=(si>1)||(si===1&&tm0>=22);
     c.save();
-    c.fillStyle='#1e293b';c.fillRect(dx-6,dy-6,dw+12,dh+8);
+    c.fillStyle='#0f172a';c.fillRect(dx-6,dy-6,dw+12,dh+8);
     const dg=c.createLinearGradient(dx,dy,dx+dw,dy+dh);
     dg.addColorStop(0,'#78350f');dg.addColorStop(0.55,'#92400e');dg.addColorStop(1,'#451a03');
     c.fillStyle=dg;c.fillRect(dx,dy,dw,dh);
@@ -5730,9 +5767,11 @@ function drawCutscene(){
     for(let px0=dx+20;px0<dx+dw;px0+=20){c.beginPath();c.moveTo(px0,dy);c.lineTo(px0,dy+dh);c.stroke();}
     c.strokeRect(dx,dy,dw,dh);
     if(smashed){
-      // 문 중앙에 뚫린 사람 형상 실루엣 구멍 (머리·양팔·몸통·양다리)
+      // 문 중앙에 뚫린 사람 형상 실루엣 구멍 내부를 어두운 공장 실내 톤으로 채움
       const hx=dx+59,hy=dy+92;
-      c.fillStyle='#bae6fd';
+      const inG=c.createLinearGradient(hx,dy+45,hx,dy+dh);
+      inG.addColorStop(0,'#0f223d');inG.addColorStop(0.65,'#163154');inG.addColorStop(1,'#0b172a');
+      c.fillStyle=inG;
       c.beginPath();
       c.arc(hx,hy-38,13,0,Math.PI*2);
       c.moveTo(hx-12,hy-22);c.lineTo(hx-42,hy-8);c.lineTo(hx-36,hy+4);c.lineTo(hx-14,hy-6);
@@ -5740,8 +5779,11 @@ function drawCutscene(){
       c.lineTo(hx+10,hy+74);c.lineTo(hx+28,hy+74);c.lineTo(hx+14,hy+24);
       c.lineTo(hx+14,hy-6);c.lineTo(hx+36,hy+4);c.lineTo(hx+42,hy-8);c.lineTo(hx+12,hy-22);
       c.closePath();c.fill();
+      c.save();c.clip();
+      c.fillStyle='rgba(56,189,248,0.22)';c.fillRect(hx-46,hy-52,92,42);
+      c.fillStyle='rgba(56,189,248,0.12)';c.fillRect(hx-16,hy-10,32,86);
+      c.restore();
       c.strokeStyle='#451a03';c.lineWidth=3.2;c.stroke();
-      c.fillStyle='rgba(224,242,254,0.34)';c.fillRect(hx-48,dy+18,96,dh-24);
     }else{
       c.fillStyle='#fbbf24';c.fillRect(dx+12,dy+100,8,16);
     }
@@ -5769,7 +5811,7 @@ function drawCutscene(){
         c.restore();
       }
       drawGroundShadow(hx+18,380,20,305-hy,0.85);
-      drawHero(hx,hy,36,75,1,'k',0,0,0,0,1,14,0,9,{isCounterAnim:true});
+      drawHero(hx,hy,36,75,1,'k',0,0,0,0,1,0,0,9,{isCounterAnim:true});
       if(cur.speechKey)drawBubble(hx+18,hy-10,T(cur.speechKey),'#fef08a','#7f1d1d');
     }else{
       drawGroundShadow(538,380,20,0,0.85);
@@ -5826,16 +5868,30 @@ function drawCutscene(){
       for(let wi=0;wi<5;wi++)c.fillRect(sx+68+wi*46,sy-78,24,13);
       c.fillStyle='#0f172a';c.font='900 18px sans-serif';c.textAlign='center';
       c.fillText('HONGKONG',sx+395,sy-30);
-      // 갑판 난간 & 뒷모습 주인공
+      // 갑판 난간 & 달빛을 등진 역광 실루엣 주인공
       c.strokeStyle='#cbd5e1';c.lineWidth=2;
       c.beginPath();c.moveTo(sx+298,sy-68);c.lineTo(sx+510,sy-68);c.stroke();
       for(let rx=sx+304;rx<=sx+504;rx+=28){c.beginPath();c.moveTo(rx,sy-68);c.lineTo(rx,sy-54);c.stroke();}
       const hx=sx+418,hy=sy-54;
-      c.fillStyle='#eab308';c.strokeStyle='#020617';c.lineWidth=1.8;
-      c.fillRect(hx-10,hy-52,20,30);c.strokeRect(hx-10,hy-52,20,30);
-      c.fillRect(hx-9,hy-22,8,22);c.fillRect(hx+1,hy-22,8,22);
-      c.fillStyle='#0f172a';c.fillRect(hx-1,hy-52,2.4,28);
-      c.beginPath();c.arc(hx,hy-60,8.5,0,7);c.fill();
+      c.save();
+      c.fillStyle='#090d16';
+      c.beginPath();
+      c.moveTo(hx-3,hy-57);
+      c.lineTo(hx-14,hy-52);c.quadraticCurveTo(hx-18,hy-42,hx-16,hy-25);
+      c.lineTo(hx-12,hy-25);c.lineTo(hx-10,hy-43);
+      c.lineTo(hx-8,hy-24);c.lineTo(hx-9.5,hy);c.lineTo(hx-2,hy);c.lineTo(hx,hy-21);
+      c.lineTo(hx+2,hy);c.lineTo(hx+9.5,hy);c.lineTo(hx+8,hy-24);
+      c.lineTo(hx+10,hy-43);c.lineTo(hx+12,hy-25);c.lineTo(hx+16,hy-25);
+      c.quadraticCurveTo(hx+18,hy-42,hx+14,hy-52);c.lineTo(hx+3,hy-57);
+      c.closePath();c.fill();
+      c.beginPath();c.ellipse(hx,hy-65,6.8,7.8,0,0,Math.PI*2);c.fill();
+      // 달빛(우측 상단) 방향 은은한 림라이트
+      c.strokeStyle='rgba(254,240,138,0.48)';c.lineWidth=1.5;c.lineCap='round';
+      c.beginPath();
+      c.arc(hx,hy-65,7.4,-Math.PI*0.65,Math.PI*0.18);
+      c.moveTo(hx+3,hy-57);c.lineTo(hx+14,hy-52);c.quadraticCurveTo(hx+18,hy-42,hx+16,hy-26);
+      c.stroke();
+      c.restore();
     }else{
       // 스텝 2: 홍구도장 정면 외관 (기와지붕 · 붉은 등불 · 현판)
       const sky=c.createLinearGradient(0,0,0,380);
@@ -5939,11 +5995,14 @@ function drawCutscene(){
     c.beginPath();c.moveTo(jx+220,jy-106);c.lineTo(jx+292,jy-94);c.lineTo(jx+298,jy-30);c.lineTo(jx+214,jy-32);c.closePath();c.fill();c.stroke();
     c.strokeStyle='#7f1d1d';
     for(let b=0;b<4;b++){c.beginPath();c.moveTo(jx+88,jy-110+b*22);c.lineTo(jx+182,jy-102+b*20);c.stroke();}
-    // 갑판 위 주인공 & 배 앞머리 졸개 뱃사공(삿대)
-    drawHero(jx+166,jy-78,36,75,1,null,0,0,0,0,1);
-    drawMinion(jx+286,jy-84,38,84,1,0,0,0,0,0,20,false,{mType:'standard',stageIdx:0});
+    // 갑판 위 주인공(calm 직립) & 배 앞머리 졸개 뱃사공(calm 직립 + 앞손 삿대 정렬)
+    drawHero(jx+166,jy-84,36,75,1,null,0,0,0,0,1,0,0,0,{calm:true});
+    drawMinion(jx+286,jy-88,38,84,1,0,0,0,0,0,20,false,{mType:'standard',stageIdx:0,calm:true});
+    const oarSway=Math.sin(frm*0.06)*4;
     c.strokeStyle='#a16207';c.lineWidth=4;c.lineCap='round';
-    c.beginPath();c.moveTo(jx+296,jy-48);c.lineTo(jx+352,jy+34);c.stroke();
+    c.beginPath();c.moveTo(jx+301,jy-66);c.lineTo(jx+315,jy-45);c.lineTo(jx+368+oarSway,jy+34);c.stroke();
+    c.fillStyle='#78350f';
+    c.beginPath();c.moveTo(jx+358+oarSway*0.8,jy+20);c.lineTo(jx+373+oarSway,jy+32);c.lineTo(jx+365+oarSway,jy+38);c.lineTo(jx+353+oarSway*0.8,jy+24);c.closePath();c.fill();
     // 정크선 선체
     c.fillStyle='#5c2d16';c.strokeStyle='#291005';c.lineWidth=2.5;
     c.beginPath();c.moveTo(jx+26,jy-22);c.lineTo(jx+336,jy-14);c.lineTo(jx+308,jy+16);c.lineTo(jx+54,jy+16);c.closePath();c.fill();c.stroke();
@@ -5993,9 +6052,14 @@ function drawCutscene(){
       drawGroundShadow(218,380,20,0,0.85);
       drawHero(200,305,36,75,1,null,0,0,0,0,1);
       const dragX=560+pr*290;
-      drawMinion(dragX-46,290,42,90,1,0,0,1,0,0,20,true,guardObj);
-      drawNPC(dragX,380,-1,'linda');
-      drawMinion(dragX+22,290,42,90,1,0,0,1,0,0,20,true,guardObj);
+      // 레이어 순서: 뒤쪽 친위대 -> 버둥거리는 린다 -> 앞쪽 친위대
+      drawMinion(dragX-28,290,42,90,1,0,0,1,0,0,20,true,guardObj);
+      c.save();
+      c.translate(dragX,372+Math.sin(tm0*0.42)*3);
+      c.rotate(-0.18+Math.sin(tm0*0.5)*0.08);
+      drawNPC(0,0,-1,'linda');
+      c.restore();
+      drawMinion(dragX+16,290,42,90,1,0,0,1,0,0,20,true,guardObj);
       if(tm0<54)drawBubble(Math.min(730,dragX),300,T('cs.kidnap.linda'),'#fef3c7','#991b1b');
       if(tm0>=36)drawBubble(Math.min(730,dragX+40),276,T('cs.kidnap.guard'),'#1e293b','#f8fafc');
     }else{
