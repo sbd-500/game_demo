@@ -420,7 +420,18 @@
       'vault.projector.title':'🔒 사망유작의 방',
       'vault.projector.sub':'모든 힘을 모았을 때 비밀이 열린다.',
       'vault.projector.lockedMsg':'모든 힘을 모았을 때 비밀이 열린다.',
-      'vault.projector.readyMsg':'모든 힘이 모였습니다. 사망유작의 방은 다음 업데이트에서 개방됩니다!'
+      'vault.projector.readyMsg':'모든 힘이 모였습니다. 사망유작의 방은 다음 업데이트에서 개방됩니다!',
+
+      // 15 Reusable Cutscene Engine & Story Cutscenes
+      'cs.skip':'[SKIP · ENTER / Z / 터치]',
+      'cs.dt':'컷씬 재생 중… (ENTER / Z 스킵)',
+      'cs.act1.guard':'거기 누구냐?!',
+      'cs.act1.hero':'WATAA!!',
+      'cs.act4.mono':'모든 단서가 여기로 이어진다…',
+      'cs.branch.mono':'부서진 거울 너머… 내가 마주할 진실은 어느 쪽인가.',
+      'cs.kidnap.linda':'드래곤!!',
+      'cs.kidnap.guard':'옥상 헬기로 데려가라!',
+      'cs.kidnap.hero':'!!'
     },
     en:{
       // Lobby (index.html)
@@ -839,7 +850,18 @@
       'vault.projector.title':"🔒 Room of Death's Final Work",
       'vault.projector.sub':'When all powers converge, the secret shall open.',
       'vault.projector.lockedMsg':'When all powers converge, the secret shall open.',
-      'vault.projector.readyMsg':"All powers have converged. Death's Final Work opens in the next update!"
+      'vault.projector.readyMsg':"All powers have converged. Death's Final Work opens in the next update!",
+
+      // 15 Reusable Cutscene Engine & Story Cutscenes
+      'cs.skip':'[SKIP · ENTER / Z / TAP]',
+      'cs.dt':'Cutscene playing... (ENTER / Z to skip)',
+      'cs.act1.guard':'Who goes there?!',
+      'cs.act1.hero':'WATAA!!',
+      'cs.act4.mono':'Every trail leads here...',
+      'cs.branch.mono':'Beyond the shattered glass... which truth awaits?',
+      'cs.kidnap.linda':'Dragon!!',
+      'cs.kidnap.guard':'Take her to the helipad!',
+      'cs.kidnap.hero':'!!'
     }
   };
 
